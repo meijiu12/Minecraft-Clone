@@ -13,7 +13,13 @@ public class BlockInteraction : MonoBehaviour
     [Header("世界引用")]
     [SerializeField] private World world;
 
+    [Header("玩家引用")]
+    [SerializeField] private Transform playerRoot;   // Player 根节点（重叠检测用）
+
     private Camera cam;
+
+    [Header("掉落物")]
+    [SerializeField] private ItemDefinition grassBlockItem;   // 草方块的物品定义（拖 GrassBlock.asset）
 
     private void Start()
     {
@@ -36,13 +42,13 @@ public class BlockInteraction : MonoBehaviour
             Vector3Int hitBlockPos = GetBlockPosition(hit);
 
             // 左键 → 破坏方块
-            if (Input.GetMouseButtonDown(0))
+            if (InputManager.Instance.BreakPressed)
             {
                 DestroyBlock(hitBlockPos);
             }
 
             // 右键 → 放置方块
-            if (Input.GetMouseButtonDown(1))
+            if (InputManager.Instance.PlacePressed)
             {
                 Vector3Int placePos = hitBlockPos + Vector3Int.RoundToInt(hit.normal);
                 PlaceBlock(placePos);
@@ -94,6 +100,38 @@ public class BlockInteraction : MonoBehaviour
 
         // 检查并重建相邻区块（如果在区块边缘）
         RebuildNeighborIfOnEdge(worldPos, localPos);
+
+        // 生成掉落物
+        SpawnDrop(block, worldPos);
+
+    }
+
+        /// <summary>破坏方块后生成掉落物</summary>
+    private void SpawnDrop(BlockType block, Vector3Int worldPos)
+    {
+        // ★ 从方块定义里拿掉落物，数据驱动（不再硬编码）
+        BlockDefinition blockDef = BlockDatabase.Get(block);
+        if (blockDef == null || blockDef.dropItem == null) return;   // 未注册 / 不掉
+
+        GameObject go = new GameObject("ItemEntity");
+        go.transform.position = (Vector3)worldPos + Vector3.one * 0.5f;   // ★ 方块中心
+        ItemEntity entity = go.AddComponent<ItemEntity>();
+        entity.Initialize(blockDef.dropItem, 1);                            // 掉 1 个
+    }
+
+    
+
+    /// <summary>获取快捷栏当前选中的可放置物品；空手或不可放置返回 null</summary>
+    private ItemStack GetSelectedPlaceableItem()
+    {
+        if (Inventory.Instance == null) return null;
+
+        ItemStack selected = Inventory.Instance.GetItem(Inventory.Instance.selectedHotbarIndex);
+
+        if (selected == null || selected.IsEmpty) return null;   // 空手
+        if (!selected.def.placeable) return null;                // 不可放置
+
+        return selected;
     }
 
     /// <summary>
@@ -101,6 +139,10 @@ public class BlockInteraction : MonoBehaviour
     /// </summary>
     private void PlaceBlock(Vector3Int worldPos)
     {
+        // ★ 先获取选中的可放置物品；空手/不可放置直接返回
+        ItemStack selected = GetSelectedPlaceableItem();
+        if (selected == null) return;
+
         Chunk chunk = world.GetChunkAt(worldPos);
         if (chunk == null) return;
 
@@ -116,14 +158,17 @@ public class BlockInteraction : MonoBehaviour
         if (IsPositionOccupiedByPlayer(worldPos))
             return;
 
-        // 放置泥土方块（后续可以改成选择方块类型）
-        chunk.SetBlock(localPos.x, localPos.y, localPos.z, BlockType.Dirt);
+        // ★ 放置选中物品对应的方块类型（不再是硬编码的 currentBlock）
+        chunk.SetBlock(localPos.x, localPos.y, localPos.z, selected.def.blockType);
 
         // 重建本区块 Mesh
         chunk.GetComponent<ChunkRenderer>().BuildMesh();
 
         // 检查并重建相邻区块
         RebuildNeighborIfOnEdge(worldPos, localPos);
+
+        // ★ 放置成功后，消耗 1 个
+        Inventory.Instance.ConsumeItem(Inventory.Instance.selectedHotbarIndex, 1);
     }
 
     /// <summary>
@@ -168,13 +213,18 @@ public class BlockInteraction : MonoBehaviour
     /// </summary>
     private bool IsPositionOccupiedByPlayer(Vector3Int worldPos)
     {
-        // 玩家的 CharacterController 通常半径 0.5，高度 2
-        Vector3 playerPos = transform.parent.position;
-        Bounds playerBounds = new Bounds(
-            playerPos + Vector3.up,  // CharacterController 中心偏上
-            new Vector3(1f, 2f, 1f)
-        );
+        if (playerRoot == null)
+            return false;
 
+        // 优先读 BoxCollider 真实包围盒，贴合 0.6×1.8×0.6 的碰撞体
+        BoxCollider box = playerRoot.GetComponent<BoxCollider>();
+        Bounds playerBounds = box != null
+            ? box.bounds
+            : new Bounds(playerRoot.position + Vector3.up, new Vector3(1f, 2f, 1f));
+
+        // ★ 玩家包围盒向内缩 0.1，容忍"贴边"：贴墙/踩顶面时的边界接触不算占用
+        playerBounds.Expand(-0.1f);
+        
         Bounds blockBounds = new Bounds(
             (Vector3)worldPos + Vector3.one * 0.5f,
             Vector3.one

@@ -4,7 +4,7 @@
 public enum BlockType
 {
     Air = 0,        // 空气（空方块）
-    Grass = 1,      // 草方块
+    GrassBlock = 1,      // 草方块
     Dirt = 2,       // 泥土
     Stone = 3,      // 石头
     Bedrock = 4,     // 基岩（不可破坏）

@@ -11,7 +11,7 @@ Shader "Custom/BlockTextureUnlit"
 
         Pass
         {
-            Cull Off    // ← 加这一行，关闭背面剔除
+            Cull Back   // ← 加这一行，关闭背面剔除
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag

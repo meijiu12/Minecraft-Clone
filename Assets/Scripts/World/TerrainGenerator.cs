@@ -36,9 +36,19 @@ public class TerrainGenerator : MonoBehaviour
     private float noiseOffsetZ;
     private float treeNoiseOffsetX;
     private float treeNoiseOffsetZ;
+    private bool offsetsInitialized;   
 
-    private void Awake()
+   private void Awake()
     {
+        InitNoiseOffsets();
+    }
+
+/// <summary>初始化种子与噪声偏移（幂等：调用多次也没副作用），保证任何时序调用都安全</summary>
+    public void InitNoiseOffsets()
+    {
+        if (offsetsInitialized) return;
+        offsetsInitialized = true;
+
         if (seed == 0)
             seed = Random.Range(1, 100000);
 
@@ -51,6 +61,22 @@ public class TerrainGenerator : MonoBehaviour
         Debug.Log($"地形种子: {seed}");
     }
 
+    public int Seed => seed;
+
+    /// <summary>获取某世界坐标的地面高度 —— 与地形生成用同一套公式，保证一致</summary>
+    public float GetSurfaceHeightAt(float worldX, float worldZ)
+    {
+        InitNoiseOffsets();   // 保险：未初始化就先初始化
+
+        float rawNoise = GetHeightNoise(worldX, worldZ);
+        float shapedNoise = Mathf.Sign(rawNoise) * Mathf.Pow(Mathf.Abs(rawNoise), terrainFlatness);
+        int height = groundLevel + Mathf.RoundToInt(shapedNoise * noiseAmplitude);
+        return Mathf.Clamp(height, 1, Chunk.Height - 1);
+    }
+
+    /// <summary>
+    /// 生成地形
+    /// </summary>
     public void GenerateTerrain(Chunk chunk)
     {
         int chunkX = Mathf.RoundToInt(chunk.transform.position.x / Chunk.Width);
@@ -87,7 +113,7 @@ public class TerrainGenerator : MonoBehaviour
                     else if (y < terrainHeight)
                         chunk.SetBlock(x, y, z, BlockType.Dirt);
                     else if (y == terrainHeight)
-                        chunk.SetBlock(x, y, z, BlockType.Grass);
+                        chunk.SetBlock(x, y, z, BlockType.GrassBlock);
                     else
                         chunk.SetBlock(x, y, z, BlockType.Air);
                 }
@@ -106,7 +132,7 @@ public class TerrainGenerator : MonoBehaviour
                 int terrainHeight = GetTerrainHeight(chunk, x, z);
 
                 bool isGrassTop = (terrainHeight >= 1
-                    && chunk.GetBlock(x, terrainHeight, z) == BlockType.Grass);
+                    && chunk.GetBlock(x, terrainHeight, z) == BlockType.GrassBlock);
 
                 bool notOnEdge = (x >= 2 && x <= Chunk.Width - 3
                                && z >= 2 && z <= Chunk.Depth - 3);

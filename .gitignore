@@ -1,4 +1,4 @@
-@'
+# Unity 生成目录
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
@@ -8,10 +8,14 @@
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
+
+# IDE / 工具
 .vs/
 .gradle/
-ExportedObj/
 .consulo/
+ExportedObj/
+
+# Unity 自动生成文件
 *.csproj
 *.unityproj
 *.sln
@@ -28,10 +32,23 @@ ExportedObj/
 *.VC.db
 *.DotSettings.user
 sysinfo.txt
+
+# 构建产物
 *.apk
 *.aab
 *.unitypackage
 *.app
 crashlytics-build.properties
 /[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
-'@ | Out-File -FilePath ".\.gitignore" -Encoding UTF8
+
+# 临时/调试文件
+_*.py
+_*.txt
+$null
+*.bak
+*.bak2
+/_backup/
+/_dev_unpack/
+/_dev_xml/
+/_knowledge_unpack/
+/_knowledge_xml/

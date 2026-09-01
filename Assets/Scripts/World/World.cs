@@ -8,19 +8,22 @@ using System.Collections;
 public class World : MonoBehaviour
 {
     [Header("世界设置")]
-    [SerializeField] private int renderDistance = 4;  // 渲染半径（区块数），如 4 = 玩家周围 9×9=81 个区块
-    [SerializeField] private int loadRadiusExtra = 1; // 加载比渲染多 1 圈，确保区块在"后台"提前准备好
+    [SerializeField] private int renderDistance = 4;
+    [SerializeField] private int loadRadiusExtra = 1;
 
     [Header("玩家")]
     [SerializeField] private Transform player;
 
+    [Header("Debug 可视化")]
+    [SerializeField] private bool showChunkBorders = false;
+    [SerializeField] private Color borderColorX = Color.red;
+    [SerializeField] private Color borderColorZ = Color.blue;
+    [SerializeField] private Color borderColorY = Color.green;
+
     private TerrainGenerator terrainGenerator;
-
-    // 改用 Dictionary，Key 为区块坐标 (cx, cz)，支持负数坐标
     private Dictionary<Vector2Int, Chunk> chunks = new Dictionary<Vector2Int, Chunk>();
-
-    // 记录上一帧玩家所在区块，用于检测是否需要加载/卸载
     private Vector2Int lastPlayerChunk;
+    private GameObject borderLinesContainer;
 
     private void Awake()
     {
@@ -35,19 +38,21 @@ public class World : MonoBehaviour
             if (playerObj != null) player = playerObj.transform;
         }
 
-        // 获取初始玩家位置所在区块
         lastPlayerChunk = GetChunkCoordFromWorldPos(player.position);
-        // 首次加载
         LoadChunksAround(lastPlayerChunk);
     }
 
     private void Update()
     {
+        if (InputManager.Instance.ToggleGizmosPressed)
+        {
+            ToggleChunkBorders();
+        }
+
         if (player == null) return;
 
         Vector2Int currentChunk = GetChunkCoordFromWorldPos(player.position);
 
-        // 只有玩家跨区块时才触发加载/卸载
         if (currentChunk != lastPlayerChunk)
         {
             LoadChunksAround(currentChunk);
@@ -58,10 +63,6 @@ public class World : MonoBehaviour
 
     // ==================== 区块坐标工具 ====================
 
-    /// <summary>
-    /// 世界坐标 -> 区块坐标
-    /// 注意：负数坐标需要 floor 而非截断
-    /// </summary>
     public static Vector2Int GetChunkCoordFromWorldPos(Vector3 worldPos)
     {
         return new Vector2Int(
@@ -70,9 +71,6 @@ public class World : MonoBehaviour
         );
     }
 
-    /// <summary>
-    /// 根据世界坐标查找所属区块（无限世界版，不存在就返回 null）
-    /// </summary>
     public Chunk GetChunkAt(Vector3Int worldPos)
     {
         Vector2Int coord = new Vector2Int(
@@ -83,18 +81,23 @@ public class World : MonoBehaviour
         return chunk;
     }
 
-    /// <summary>
-    /// 根据区块坐标获取区块
-    /// </summary>
     public Chunk GetChunkByCoord(int cx, int cz)
     {
         chunks.TryGetValue(new Vector2Int(cx, cz), out Chunk chunk);
         return chunk;
     }
 
-    /// <summary>
-    /// 世界坐标 -> 区块内本地坐标
-    /// </summary>
+    /// <summary>判断某个区块坐标是否在当前加载范围内（renderDistance + loadRadiusExtra）</summary>
+    public bool IsChunkWithinLoadRadius(Vector2Int chunkCoord)
+    {
+        if (player == null) return false;
+        Vector2Int playerChunk = GetChunkCoordFromWorldPos(player.position);
+        int loadRadius = renderDistance + loadRadiusExtra;
+        return Mathf.Abs(chunkCoord.x - playerChunk.x) <= loadRadius
+            && Mathf.Abs(chunkCoord.y - playerChunk.y) <= loadRadius;
+    }
+
+
     public Vector3Int WorldToLocal(Vector3Int worldPos)
     {
         int cx = Mathf.FloorToInt((float)worldPos.x / Chunk.Width);
@@ -103,7 +106,6 @@ public class World : MonoBehaviour
         int localX = worldPos.x - cx * Chunk.Width;
         int localZ = worldPos.z - cz * Chunk.Depth;
 
-        // 处理负数情况（C# 的 % 对负数结果仍为负）
         if (localX < 0) localX += Chunk.Width;
         if (localZ < 0) localZ += Chunk.Depth;
 
@@ -112,10 +114,6 @@ public class World : MonoBehaviour
 
     // ==================== 区块加载/卸载 ====================
 
-    /// <summary>
-    /// 以 center 为中心，加载 (loadRadius) 圈内的所有区块
-    /// loadRadius = renderDistance + loadRadiusExtra
-    /// </summary>
     private void LoadChunksAround(Vector2Int center)
     {
         int loadRadius = renderDistance + loadRadiusExtra;
@@ -127,18 +125,18 @@ public class World : MonoBehaviour
                 Vector2Int coord = new Vector2Int(center.x + dx, center.y + dz);
                 if (!chunks.ContainsKey(coord))
                 {
-                    StartCoroutine(CreateChunkAsync(coord.x, coord.y));
+                    // ★ 玩家所在区块同步构建（这一帧就有碰撞体），其余异步分帧
+                    StartCoroutine(CreateChunkAsync(coord.x, coord.y, coord == center));
                 }
             }
         }
+
+        RefreshBordersIfVisible();
     }
 
-    /// <summary>
-    /// 卸载距离中心超过 loadRadius 的区块
-    /// </summary>
     private void UnloadDistantChunks(Vector2Int center)
     {
-        int loadRadius = renderDistance + loadRadiusExtra + 1; // 多保留一圈缓冲
+        int loadRadius = renderDistance + loadRadiusExtra + 1;
 
         List<Vector2Int> toRemove = new List<Vector2Int>();
         foreach (var kvp in chunks)
@@ -159,12 +157,14 @@ public class World : MonoBehaviour
                 chunks.Remove(coord);
             }
         }
+
+        RefreshBordersIfVisible();
     }
 
     /// <summary>
-    /// 异步创建一个区块（分帧生成避免卡顿）
+    /// 创建一个区块（协程，异步分帧）
     /// </summary>
-    private IEnumerator CreateChunkAsync(int cx, int cz)
+    private IEnumerator CreateChunkAsync(int cx, int cz, bool sync)
     {
         GameObject chunkObj = new GameObject($"Chunk_{cx}_{cz}");
         chunkObj.transform.parent = transform;
@@ -177,22 +177,259 @@ public class World : MonoBehaviour
         renderer.SetChunkCoord(cx, cz);
         renderer.SetWorldReference(this);
 
-        // 生成地形
         terrainGenerator.GenerateTerrain(chunk);
-
-        // 分帧构建 Mesh（将 BuildMesh() 拆分为协程版本）
-        yield return StartCoroutine(renderer.BuildMeshAsync());
-
         chunks[new Vector2Int(cx, cz)] = chunk;
+
+        if (sync)
+        {
+            // ★ 玩家所在区块：同步构建，这一帧就有碰撞体
+            renderer.BuildMesh();
+        }
+        else
+        {
+            yield return StartCoroutine(renderer.BuildMeshAsync());
+        }       
+        
     }
+
 
     // ==================== 兼容旧接口 ====================
 
-    /// <summary>
-    /// 获取指定区块索引对应的区块（兼容旧接口，调用 GetChunkByCoord）
-    /// </summary>
     public Chunk GetChunkByIndex(int cx, int cz)
     {
         return GetChunkByCoord(cx, cz);
+    }
+
+    // ==================== 区块边界可视化 ====================
+
+    private void ToggleChunkBorders()
+    {
+        showChunkBorders = !showChunkBorders;
+
+        if (showChunkBorders)
+        {
+            CreateBorderLines();
+        }
+        else
+        {
+            if (borderLinesContainer != null)
+                Destroy(borderLinesContainer);
+        }
+    }
+
+    private void CreateBorderLines()
+    {
+        if (borderLinesContainer != null)
+            Destroy(borderLinesContainer);
+
+        borderLinesContainer = new GameObject("ChunkBorderLines");
+        borderLinesContainer.transform.parent = transform;
+
+        HashSet<Vector2Int> loadedChunks = new HashSet<Vector2Int>(chunks.Keys);
+
+        // 获取玩家当前所在区块
+        Vector2Int playerChunk = GetChunkCoordFromWorldPos(player.position);
+
+        foreach (var kv in chunks)
+        {
+            Vector2Int coord = kv.Key;
+            float originX = coord.x * Chunk.Width;
+            float originZ = coord.y * Chunk.Depth;
+
+            if (coord == playerChunk)
+            {
+                // 玩家所在区块：完整网格
+                DrawChunkBorderGrid(originX, originZ, coord, loadedChunks);
+            }
+            else
+            {
+                // 其他区块：只画四个角的绿色竖线
+                DrawChunkCornerPillars(originX, originZ, coord, loadedChunks);
+            }
+        }
+    }
+
+
+
+    private void DrawChunkBorderGrid(float originX, float originZ, Vector2Int coord, HashSet<Vector2Int> loadedChunks)
+    {
+        int w = Chunk.Width;
+        int h = Chunk.Height;
+        int d = Chunk.Depth;
+
+        // ===== 每个方向单独判断邻居 =====
+        bool hasLeft  = loadedChunks.Contains(new Vector2Int(coord.x - 1, coord.y));
+        bool hasRight = loadedChunks.Contains(new Vector2Int(coord.x + 1, coord.y));
+        bool hasBack  = loadedChunks.Contains(new Vector2Int(coord.x, coord.y - 1));
+        bool hasFront = loadedChunks.Contains(new Vector2Int(coord.x, coord.y + 1));
+
+        // ===== X 轴方向的线（红色）— 沿 X 轴走的水平线 =====
+        // 在 Z=0 面上
+        if (hasBack)
+        {
+            for (int y = 0; y <= h; y++)
+            {
+                CreateLine(
+                    new Vector3(originX, y, originZ),
+                    new Vector3(originX + w, y, originZ),
+                    borderColorX, "X_Z0_Y" + y);
+            }
+        }
+        // 在 Z=D 面上
+        if (hasFront)
+        {
+            float zEdge = originZ + d;
+            for (int y = 0; y <= h; y++)
+            {
+                CreateLine(
+                    new Vector3(originX, y, zEdge),
+                    new Vector3(originX + w, y, zEdge),
+                    borderColorX, "X_ZD_Y" + y);
+            }
+        }
+
+        // ===== Z 轴方向的线（蓝色）— 沿 Z 轴走的水平线 =====
+        // 在 X=0 面上
+        if (hasLeft)
+        {
+            for (int y = 0; y <= h; y++)
+            {
+                CreateLine(
+                    new Vector3(originX, y, originZ),
+                    new Vector3(originX, y, originZ + d),
+                    borderColorZ, "Z_X0_Y" + y);
+            }
+        }
+        // 在 X=W 面上
+        if (hasRight)
+        {
+            float xEdge = originX + w;
+            for (int y = 0; y <= h; y++)
+            {
+                CreateLine(
+                    new Vector3(xEdge, y, originZ),
+                    new Vector3(xEdge, y, originZ + d),
+                    borderColorZ, "Z_XW_Y" + y);
+            }
+        }
+
+        // ===== Y 轴方向的线（绿色）— 竖直的线 =====
+        // X=0 面上的竖线
+        if (hasLeft)
+        {
+            for (int z = 0; z <= d; z++)
+            {
+                CreateLine(
+                    new Vector3(originX, 0, originZ + z),
+                    new Vector3(originX, h, originZ + z),
+                    borderColorY, "Y_X0_Z" + z);
+            }
+        }
+        // X=W 面上的竖线
+        if (hasRight)
+        {
+            float xEdge = originX + w;
+            for (int z = 0; z <= d; z++)
+            {
+                CreateLine(
+                    new Vector3(xEdge, 0, originZ + z),
+                    new Vector3(xEdge, h, originZ + z),
+                    borderColorY, "Y_XW_Z" + z);
+            }
+        }
+        // Z=0 面上的竖线
+        if (hasBack)
+        {
+            for (int x = 0; x <= w; x++)
+            {
+                CreateLine(
+                    new Vector3(originX + x, 0, originZ),
+                    new Vector3(originX + x, h, originZ),
+                    borderColorY, "Y_Z0_X" + x);
+            }
+        }
+        // Z=D 面上的竖线
+        if (hasFront)
+        {
+            float zEdge = originZ + d;
+            for (int x = 0; x <= w; x++)
+            {
+                CreateLine(
+                    new Vector3(originX + x, 0, zEdge),
+                    new Vector3(originX + x, h, zEdge),
+                    borderColorY, "Y_ZD_X" + x);
+            }
+        }
+    }
+
+    
+    /// <summary>
+    /// 非玩家区块：只画四个角上的绿色竖线（从 y=0 到 y=128）
+    /// </summary>
+    private void DrawChunkCornerPillars(float originX, float originZ, Vector2Int coord, HashSet<Vector2Int> loadedChunks)
+    {
+        int w = Chunk.Width;
+        int h = Chunk.Height;
+        int d = Chunk.Depth;
+
+        // 只在有邻居的角上画竖线
+        bool hasLeft  = loadedChunks.Contains(new Vector2Int(coord.x - 1, coord.y));
+        bool hasRight = loadedChunks.Contains(new Vector2Int(coord.x + 1, coord.y));
+        bool hasBack  = loadedChunks.Contains(new Vector2Int(coord.x, coord.y - 1));
+        bool hasFront = loadedChunks.Contains(new Vector2Int(coord.x, coord.y + 1));
+
+        if (hasLeft && hasBack)
+        {
+            CreateLine(
+                new Vector3(originX, 0, originZ),
+                new Vector3(originX, h, originZ),
+                borderColorY, "Pillar_LB_" + coord);
+        }
+        if (hasLeft && hasFront)
+        {
+            CreateLine(
+                new Vector3(originX, 0, originZ + d),
+                new Vector3(originX, h, originZ + d),
+                borderColorY, "Pillar_LF_" + coord);
+        }
+        if (hasRight && hasBack)
+        {
+            CreateLine(
+                new Vector3(originX + w, 0, originZ),
+                new Vector3(originX + w, h, originZ),
+                borderColorY, "Pillar_RB_" + coord);
+        }
+        if (hasRight && hasFront)
+        {
+            CreateLine(
+                new Vector3(originX + w, 0, originZ + d),
+                new Vector3(originX + w, h, originZ + d),
+                borderColorY, "Pillar_RF_" + coord);
+        }
+    }
+
+    private void CreateLine(Vector3 start, Vector3 end, Color color, string name)
+    {
+        GameObject lineObj = new GameObject("Line_" + name);
+        lineObj.transform.parent = borderLinesContainer.transform;
+
+        LineRenderer lr = lineObj.AddComponent<LineRenderer>();
+        lr.positionCount = 2;
+        lr.SetPosition(0, start);
+        lr.SetPosition(1, end);
+        lr.startWidth = 0.01f;
+        lr.endWidth = 0.01f;
+        lr.material = new Material(Shader.Find("Sprites/Default"));
+        lr.startColor = color;
+        lr.endColor = color;
+        lr.useWorldSpace = true;
+    }
+
+    private void RefreshBordersIfVisible()
+    {
+        if (showChunkBorders)
+        {
+            CreateBorderLines();
+        }
     }
 }

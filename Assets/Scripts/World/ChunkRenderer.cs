@@ -152,7 +152,7 @@ public class ChunkRenderer : MonoBehaviour
         if (ShouldRenderFace(x + 1, y, z, x + 1, y, z)) AddFace(x, y, z, blockType, 2);  // +X
         if (ShouldRenderFace(x - 1, y, z, x - 1, y, z)) AddFace(x, y, z, blockType, 3);  // -X
         if (IsAir(x, y + 1, z)) AddFace(x, y, z, blockType, 4);   // +Y (Y 方向不跨区块)
-        if (IsAir(x, y - 1, z)) AddFace(x, y, z, blockType, 5);   // -Y
+        if (y > 0 &&IsAir(x, y - 1, z)) AddFace(x, y, z, blockType, 5);   // -Y
     }
 
     /// <summary>
@@ -180,7 +180,16 @@ public class ChunkRenderer : MonoBehaviour
                     Vector3Int local = world.WorldToLocal(new Vector3Int(worldX, worldRelY, worldZ));
                     neighbor = neighborChunk.GetBlock(local.x, local.y, local.z);
                 }
+                else
+                {
+                    // ★ 邻居还没建好：判断它到底会不会被加载
+                    Vector2Int neighborCoord = World.GetChunkCoordFromWorldPos(new Vector3(worldX, worldRelY, worldZ));
+                    if (!world.IsChunkWithinLoadRadius(neighborCoord))
+                        return false;   // 加载范围外 → 永不加载 → 不渲染这个面
+                    // 加载范围内（只是还没建完）→ 继续往下，返回 true 渲染（保守）
+                }
             }
+            
         }
 
         return neighbor == BlockType.Air;
@@ -190,45 +199,8 @@ public class ChunkRenderer : MonoBehaviour
     {
         int startIndex = vertices.Count;
 
-        switch (faceIndex)
-        {
-            case 0: // 前面 (+Z)
-                vertices.Add(new Vector3(x, y, z + 1));
-                vertices.Add(new Vector3(x + 1, y, z + 1));
-                vertices.Add(new Vector3(x + 1, y + 1, z + 1));
-                vertices.Add(new Vector3(x, y + 1, z + 1));
-                break;
-            case 1: // 后面 (-Z)
-                vertices.Add(new Vector3(x + 1, y, z));
-                vertices.Add(new Vector3(x, y, z));
-                vertices.Add(new Vector3(x, y + 1, z));
-                vertices.Add(new Vector3(x + 1, y + 1, z));
-                break;
-            case 2: // 右面 (+X)
-                vertices.Add(new Vector3(x + 1, y, z + 1));
-                vertices.Add(new Vector3(x + 1, y, z));
-                vertices.Add(new Vector3(x + 1, y + 1, z));
-                vertices.Add(new Vector3(x + 1, y + 1, z + 1));
-                break;
-            case 3: // 左面 (-X)
-                vertices.Add(new Vector3(x, y, z));
-                vertices.Add(new Vector3(x, y, z + 1));
-                vertices.Add(new Vector3(x, y + 1, z + 1));
-                vertices.Add(new Vector3(x, y + 1, z));
-                break;
-            case 4: // 顶面 (+Y)
-                vertices.Add(new Vector3(x, y + 1, z + 1));
-                vertices.Add(new Vector3(x + 1, y + 1, z + 1));
-                vertices.Add(new Vector3(x + 1, y + 1, z));
-                vertices.Add(new Vector3(x, y + 1, z));
-                break;
-            case 5: // 底面 (-Y)
-                vertices.Add(new Vector3(x, y, z));
-                vertices.Add(new Vector3(x + 1, y, z));
-                vertices.Add(new Vector3(x + 1, y, z + 1));
-                vertices.Add(new Vector3(x, y, z + 1));
-                break;
-        }
+        // 顶点：复用 BlockMeshBuilder（switch-case 已经搬走了）
+        vertices.AddRange(BlockMeshBuilder.GetFaceVertices(faceIndex, x, y, z));
 
         Vector2[] faceUVs = BlockData.GetFaceUVs(blockType, faceIndex);
         uvs.Add(faceUVs[0]);
