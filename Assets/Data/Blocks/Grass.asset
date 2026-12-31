@@ -17,6 +17,7 @@ MonoBehaviour:
   isSolid: 1
   isTransparent: 0
   isReplaceable: 0
+  dropItem: {fileID: 11400000, guid: 8b40d9d82f9c1f14aa80b457a926e34e, type: 2}
   textureMode: 2
   topTexture: {fileID: 2800000, guid: d55dc3e95fa8dc946804ccbce8aeb841, type: 3}
   sideTexture: {fileID: 2800000, guid: 8b2e34e4eeb88554bbc92b35dac3aa41, type: 3}

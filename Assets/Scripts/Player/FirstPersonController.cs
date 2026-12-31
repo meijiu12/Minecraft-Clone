@@ -21,6 +21,11 @@ public class FirstPersonController : MonoBehaviour
     [SerializeField] private float jumpHeight = 2f;
     [SerializeField] private float gravity = -25f;
 
+    [Header("飞行")]
+    [SerializeField] private float flySpeedMultiplier = 1.5f;   // 飞行水平速度倍数
+    [SerializeField] private float flyVerticalSpeed = 8f;       // 飞行上升/下降速度
+    [SerializeField] private float doubleTapWindow = 0.7f;      // 双击判定窗口（秒）
+
     [Header("惯性")]
     [SerializeField] private float groundAcceleration = 50f;
     [SerializeField] private float groundFriction    = 12f;
@@ -35,6 +40,9 @@ public class FirstPersonController : MonoBehaviour
     [Header("碰撞")]
     [SerializeField] private float skinWidth = 0.05f; // 贴面容差，防止浮点抖动误判
 
+    private bool isFlying = false;              // 是否飞行中
+    private float lastJumpPressTime = -999f;    // 上次按空格的时间戳
+
     private BoxCollider boxCollider;
     private Vector3 velocity;
     private Vector3 horizontalVelocity;
@@ -45,6 +53,7 @@ public class FirstPersonController : MonoBehaviour
 
     // ==================== 外部只读属性 ====================
 
+    public bool IsFlying => isFlying;
     public float BaseSpeedT { get; private set; }
     public bool IsSprinting => isSprinting;
     public float SprintFOVBonus => isSprinting ? sprintBonusFOV : 0f;
@@ -60,6 +69,26 @@ public class FirstPersonController : MonoBehaviour
         }
     }
 
+    /// <summary>双击空格切换飞行状态</summary>
+    private void ToggleFly()
+    {
+        if (isFlying) ExitFly();
+        else EnterFly();
+    }
+
+    private void EnterFly()
+    {  
+        isFlying = true;
+        velocity.y = 0f;   // 清空垂直速度，防止起跳的上升速度残留
+    }
+
+    private void ExitFly()
+    {
+        isFlying = false;
+        velocity.y = 0f;   // 退出时清空，让重力从 0 开始接管
+    }
+
+
     private void Awake()
     {
         boxCollider = GetComponent<BoxCollider>();
@@ -69,7 +98,26 @@ public class FirstPersonController : MonoBehaviour
 
     private void Update()
     {
+        // ==================== 飞行状态判断 ====================
         isGrounded = CheckGrounded();
+        // ★ 双击空格：切换飞行
+
+        if (InputManager.Instance.JumpPressed)
+        {
+            float now = Time.time;
+            if (now - lastJumpPressTime <= doubleTapWindow)
+            {
+                ToggleFly();               // 双击 → 切换
+                lastJumpPressTime = -999f; // 重置，避免三击被误判成两次双击
+            }
+            else
+            {
+                lastJumpPressTime = now;   // 第一次按，只记录时间
+            }
+        }
+        // ★ 触地退出飞行
+        if (isFlying && isGrounded)
+            ExitFly();
 
         // ==================== 疾跑状态判断 ====================
         bool wPressed = InputManager.Instance.ForwardHeld;
@@ -79,7 +127,7 @@ public class FirstPersonController : MonoBehaviour
             isSprinting = false;
 
         // ==================== 地面垂直速度 ====================
-        if (isGrounded && velocity.y < 0)
+        if (!isFlying && isGrounded && velocity.y < 0)
             velocity.y = -2f;
 
         // ==================== 输入方向与目标速度 ====================
@@ -95,7 +143,7 @@ public class FirstPersonController : MonoBehaviour
 
         Vector3 moveDir = (right * h + forward * v).normalized;
 
-        float baseSpeed = walkSpeed + itemSpeedBonus;
+        float baseSpeed = (walkSpeed + itemSpeedBonus) * (isFlying ? flySpeedMultiplier : 1f);
         float sprintSpeedBonus = isSprinting ? sprintBonusSpeed : 0f;
         float targetSpeed = baseSpeed + sprintSpeedBonus;
         Vector3 targetVelocity = moveDir * targetSpeed;
@@ -103,7 +151,8 @@ public class FirstPersonController : MonoBehaviour
         // ==================== 水平速度（惯性系统） ====================
         if (moveDir.magnitude > 0.1f)
         {
-            if (isGrounded)
+            // 飞行时用地面的灵敏惯性（松手就停，不飘）
+            if (isGrounded || isFlying)
             {
                 horizontalVelocity = Vector3.MoveTowards(
                     horizontalVelocity, targetVelocity, groundAcceleration * Time.deltaTime);
@@ -141,12 +190,22 @@ public class FirstPersonController : MonoBehaviour
         else
             BaseSpeedT = Mathf.InverseLerp(walkSpeed, baseSpeed, currentSpeed);
 
-        // ==================== 跳跃 ====================
-        if (InputManager.Instance.JumpPressed && isGrounded)
-            velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
-
-        // ==================== 重力 ====================
-        velocity.y += gravity * Time.deltaTime;
+        // ==================== 垂直速度：飞行 vs 普通 ====================
+        if (isFlying)
+        {
+            // 飞行：无重力，垂直速度由空格/Ctrl 控制
+            float flyInput = 0f;
+            if (InputManager.Instance.JumpHeld) flyInput += 1f;     // 空格 = 上升
+            if (InputManager.Instance.CrouchHeld) flyInput -= 1f;   // Ctrl = 下降
+            velocity.y = flyInput * flyVerticalSpeed;               // 不按 = 悬停
+        }
+        else
+        {
+            // 普通：跳跃 + 重力
+            if (InputManager.Instance.JumpPressed && isGrounded)
+                velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
+            velocity.y += gravity * Time.deltaTime;
+        }
 
         // ==================== 合并移动（逐轴 AABB） ====================
         Vector3 motion = (horizontalVelocity + velocity) * Time.deltaTime;

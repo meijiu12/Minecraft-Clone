@@ -50,6 +50,8 @@ public class InputManager : MonoBehaviour
     public bool ForwardHeld        => Input.GetKey(forwardKey);
     public bool ForwardReleased    => Input.GetKeyUp(forwardKey);   // 边沿，但语义属于"松键事件"
     public bool SprintHeld      => Input.GetKey(sprintKey);   // ← 补上这一行
+    public bool JumpHeld           => Input.GetButton("Jump");            // 按住空格（飞行上升）
+    public bool CrouchHeld         => Input.GetKey(KeyCode.LeftControl);  // 按住左 Ctrl（飞行下降）
 
     // ===== 鼠标 =====
     public bool BreakPressed => Input.GetMouseButtonDown(0);  // 左键

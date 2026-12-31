@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b8a4a24fb9ab0514b84db2c32e72a602, type: 3}
   m_Name: StoneBlock
   m_EditorClassIdentifier: 
-  itemName: 
-  icon: {fileID: 0}
+  itemName: "\u77F3\u5934"
+  icon: {fileID: 21300000, guid: cdcdef1237e29df47b48d3d15399f254, type: 2}
   maxStackSize: 64
-  placeable: 0
-  blockType: 0
+  placeable: 1
+  blockType: 3

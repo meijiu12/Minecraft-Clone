@@ -11884,6 +11884,9 @@ MonoBehaviour:
   sprintBonusFOV: 15
   jumpHeight: 1.4
   gravity: -30
+  flySpeedMultiplier: 1.5
+  flyVerticalSpeed: 8
+  doubleTapWindow: 0.7
   groundAcceleration: 45
   groundFriction: 25
   airAcceleration: 1
@@ -17186,7 +17189,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a4e25bb7f7978814589e8ee43da43b65, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  starterItem: {fileID: 11400000, guid: 8b40d9d82f9c1f14aa80b457a926e34e, type: 2}
   selectedHotbarIndex: 0
 --- !u!222 &2099044006
 CanvasRenderer:

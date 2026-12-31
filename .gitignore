@@ -11,6 +11,7 @@
 
 # IDE / 工具
 .vs/
+.codebuddy/
 .gradle/
 .consulo/
 ExportedObj/
@@ -41,14 +42,19 @@ sysinfo.txt
 crashlytics-build.properties
 /[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
 
-# 临时/调试文件
+# 临时/调试文件与密钥隔离
 _*.py
 _*.txt
 $null
 *.bak
-*.bak2
+*.bak*
 /_backup/
 /_dev_unpack/
 /_dev_xml/
 /_knowledge_unpack/
 /_knowledge_xml/
+.env
+*.env.local
+__pycache__/
+.venv/
+chroma_db/
