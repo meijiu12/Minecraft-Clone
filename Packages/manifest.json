@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.coplaydev.unity-mcp": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.4.1",
     "com.unity.2d.sprite": "1.0.0",
     "com.unity.cloud.gltfast": "6.14.1",
     "com.unity.collab-proxy": "2.2.0",
