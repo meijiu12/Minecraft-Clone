@@ -1,71 +1,74 @@
-# 毕业设计项目开发、记忆与 Git 协作规则（RULES）
+# 毕业设计全局强制规则（唯一权威规则源）
 
-> **课题题目**：基于玩家状态感知的 RAG 知识库驱动体素世界 NPC 任务生成系统设计与实现
-> **版本**：v1.0（更新日期：2026-12-31）
-> **存放位置**：
-> - 本地主规则：`M:\毕业设计\rule\RULES.md`（及同目录 Word 镜像）
-> - Git 仓库同步副本：`M:\Unity\project\Minecrafe Clone\rule\RULES.md`（同步推送至 GitHub）
-
----
-
-## 一、项目工程布局与职责边界
-
-本项目横跨两个本地核心目录，职责严格解耦：
-
-1. **Unity 客户端仓库（Git 主仓库）**：`M:\Unity\project\Minecrafe Clone`
-   - 远端仓库：`https://github.com/meijiu12/Minecraft-Clone.git`
-   - 技术栈：Unity `2022.3.17f1c1` + URP + C#
-   - 负责模块：体素沙盒世界、**L1 引擎数据感知层**（4 维度 ≥12 字段状态快照，≤200ms）、村庄与 NPC 交互 UI、任务状态机、**L4 规则任务校验与降级容错层**（四类校验规则 + 异常/超时 ≤200ms 本地模板降级）。
-2. **Python RAG 与大模型服务端**：`M:\毕业设计\rag_npc_service`
-   - 技术栈：Python `3.12` + FastAPI + ChromaDB + `BAAI/bge-small-zh-v1.5`
-   - 大模型策略：**不部署本地大模型**，统一通过配置化 OpenAI 兼容 HTTP 接口接入 **DeepSeek API**（`deepseek-chat` 非思考模式，配置项置于 `.env`）。
-   - 负责模块：**L2 游戏知识库与条件加权检索层**（≥200 条四类知识、增量索引 ≤5s、玩家状态条件加权重排输出 Top-5）、**L3 大模型叙事生成与多轮对话层**（Prompt 组装、≥5 轮会话记忆、结构化任务 JSON 输出，端到端响应 ≤3s）及自动化评测脚本。
-3. **毕业设计文档、记忆与规则中心**：`M:\毕业设计`
-   - `M:\毕业设计\data\`：**每日对话记忆库**（存放所有日常开发对话数据与摘要索引）。
-   - `M:\毕业设计\rule\`：**项目开发与记忆规则目录**（本文件所在目录）。
-   - `M:\毕业设计\ai查阅文档\`：阶段性重大决策存档与事实基线（`规则.md` / `规则.docx` 及 `第N次-YYYY-MM-DD\对话存档.docx`）。
-   - `M:\毕业设计\开题\`：已定稿的任务书与开题报告。
+> **强制生效声明（最高优先级）**：
+> 1. **`M:\毕业设计\rule\` 是本项目所有规则的唯一权威存放目录**。以后新增、补充或修改任何项目规则，一律只写在 `M:\毕业设计\rule\` 目录下的 `.md` 文件中（主规则文件为 `M:\毕业设计\rule\RULES.md`，并同步一份镜像至 Git 仓库 `M:\Unity\project\Minecrafe Clone\rule\RULES.md`）。
+> 2. **AI 在本项目对话与工作中的一切行为，必须无条件遵循 `M:\毕业设计\rule\` 文件夹中的所有规则**（已通过双工作区 `AGENTS.md` 与 `.agents/hooks.json` 生命周期钩子硬编码部署强制执行）。
+> 3. **版本**：v2.0（更新日期：2026-12-31）
 
 ---
 
-## 二、每日对话记忆规则（每晚 00:00 自动保存 + 次日自动读取）
+## 一、文档格式铁律（全面采用 `.md`，禁止生成 Word）
 
-1. **统一记忆目录**：
-   本项目所有对话记忆统一保存在 `M:\毕业设计\data\` 下，按北京时间（`UTC+8`）自然日生成 `YYYY-MM-DD\daily_dialogue.md`（结构化精简对话纪要）和 `YYYY-MM-DD\dialogue_records.jsonl`（完整结构化记录），并自动维护总索引 `M:\毕业设计\data\LATEST_MEMORY.md`。
-2. **每晚 00:00 自动保存**：
-   - 系统已配置 **每晚 00:00（北京时间）** 自动执行 `python M:\毕业设计\data\sync_daily_memory.py`（Windows 任务计划 `GraduationDesign_DailyMemorySync` + Antigravity 定时自动化 `daily-memory-archive` 双重保障）。
-   - 脚本具备幂等与漏跑补齐能力：即使夜间 00:00 电脑关机，次日开机或启动新会话时也会自动补齐前一日及历史未归档对话。
-3. **第二天 / 每次新会话启动必读顺序（AI 必须严格执行）**：
-   - **步骤 1（补齐记忆）**：运行 `python M:\毕业设计\data\sync_daily_memory.py`，确保前一日及当日最新对话已写入 `M:\毕业设计\data\`。
-   - **步骤 2（读取每日记忆）**：读取 `M:\毕业设计\data\LATEST_MEMORY.md` 以及最近 1 个活跃日期目录下的 `daily_dialogue.md`，恢复前一日开发进度、代码改动与未完成待办。
-   - **步骤 3（核对项目规则与基线）**：读取 `M:\毕业设计\rule\RULES.md`、`M:\毕业设计\ai查阅文档\规则.md` 以及编号最大的 `第N次` 文件夹中的 `对话存档.docx`。
-   - **步骤 4（开始任务）**：在确认不违背已定稿基线的前提下开展当天开发。
-4. **当日开发收尾习惯**：
-   每次完成重要功能节点或执行 Git 提交前，顺手运行一次 `python M:\毕业设计\data\sync_daily_memory.py`，使最新记忆即时落盘。
+1. **文档一律写成 `.md` 格式**：
+   - 凡是与文档相关的一切新增或更新内容——包括但不限于**项目规则、开发计划书（如 `Process Planning\`）、架构与接口设计文档、部署说明、实验报告记录、阶段总结、对话存档**等——**一律使用 Markdown（`.md`）格式编写，不要生成 Word（`.docx` / `.doc`）格式文档**。
+   - `.agents/hooks.json` 已部署 `PreToolUse` 硬拦截器：AI 调用写文件工具创建 `.docx` / `.doc` 时将被系统直接拒绝（仅当用户在当次指令中明确要求“生成 Word / `.docx` 文件”用于提交学校表格或论文终稿时才放行）。
+2. **Markdown 编写规范**：
+   - 使用标准 GitHub Flavored Markdown（GFM），结构清晰，善用表格、`mermaid` 流程图/时序图与代码块；
+   - 引用本地文件统一使用绝对路径或可点击的 `file:///` 链接；
+   - 历史已存在的学校模板文件（如已定稿的《叶荣轩-任务书.docx》《叶荣轩-开题报告.docx》等）作为历史基线保留只读，后续新文档不再产成 `.docx`。
 
 ---
 
-## 三、已定稿硬指标与不可擅改基线
+## 二、每日对话记忆铁律（每晚 00:00 自动保存 + 次日自动读取）
 
-未经用户明确指示，严禁擅自更改以下已定稿内容：
+1. **记忆唯一存放目录**：`M:\毕业设计\data\`
+   - 按北京时间（`UTC+8`）自然日存放于 `M:\毕业设计\data\YYYY-MM-DD\daily_dialogue.md` 与 `dialogue_records.jsonl`；
+   - 总索引文件为 `M:\毕业设计\data\LATEST_MEMORY.md`。
+2. **每晚 00:00 自动归档**：
+   - 由 Windows 系统计划任务 `GraduationDesign_DailyMemorySync`（支持关机错过后开机自动补跑）与 Antigravity 内置定时任务 `daily-memory-archive` 每晚 `00:00` 自动运行 `python M:\毕业设计\data\sync_daily_memory.py`。
+3. **新会话启动强制动作（已由 `SessionStart` Hook + 启动流程双重保障）**：
+   - **第 1 步**：自动运行 `python M:\毕业设计\data\sync_daily_memory.py` 增量补齐未归档对话；
+   - **第 2 步**：读取 `M:\毕业设计\rule\` 下全部 `.md` 规则文件；
+   - **第 3 步**：读取 `M:\毕业设计\data\LATEST_MEMORY.md` 及最近一个活跃日期目录的 `daily_dialogue.md`，恢复上次开发上下文、进度与待办；
+   - **第 4 步**：按规则开展本次任务；重要节点完成或提交 Git 前主动同步一次 `sync_daily_memory.py`。
 
-- **选题题目**：基于玩家状态感知的 RAG 知识库驱动体素世界 NPC 任务生成系统设计与实现
+---
+
+## 三、工程目录职责与联调技术路线
+
+1. **双核心工程目录**：
+   - **Unity 客户端（Git 主仓库）**：`M:\Unity\project\Minecrafe Clone`（远端：`https://github.com/meijiu12/Minecraft-Clone.git`，Unity `2022.3.17f1c1` + URP + C#），负责体素世界、**L1 引擎数据感知层**、NPC 交互与对话 UI、任务系统、**L4 规则任务校验与 200ms 本地降级层**。
+   - **Python 检索与生成服务端**：`M:\毕业设计\rag_npc_service`（Python `3.12` + FastAPI + ChromaDB + `BAAI/bge-small-zh-v1.5`），负责 **L2 知识库与条件加权检索层**、**L3 大模型叙事生成与多轮会话管理层**。
+   - **进度规划目录**：`M:\毕业设计\Process Planning\`（存放各周开发计划书 `.md`）。
+2. **大模型联调策略**：
+   - **不部署本地大模型**；服务端通过配置化 `BaseLLMAdapter` 解耦模型调用；
+   - **前期开发与异常测试**：使用 `LLM_PROVIDER=mock`（`MockLLMAdapter`，支持基于真实检索证据的正常返回与 5 类故障/幻觉注入）；
+   - **后期正式联调与实验**：在本地 `.env` 填入密钥并切换 `LLM_PROVIDER=deepseek` 直连 **DeepSeek API（`deepseek-chat` 非思考模式）**，业务代码零改动。
+
+---
+
+## 四、已定稿硬指标与事实基线（未经用户明确指示严禁擅改）
+
+- **课题题目**：基于玩家状态感知的 RAG 知识库驱动体素世界 NPC 任务生成系统设计与实现
 - **四层架构**：引擎数据感知 → 知识库检索增强 → 大模型叙事生成 → 规则任务校验与降级（四模块解耦，任一模块可独立替换或关闭而不导致系统崩溃）
 - **核心量化指标**：
-  - 玩家状态采集：覆盖背包构成、等级技能、任务进度、所处群系 4 类维度，字段 **≥ 12 项**，JSON 输出，单次采集 **≤ 200 ms**；
-  - 知识库规模与更新：条目 **≥ 200 条**（方块与材料、生物与掉落、合成配方、地域与地貌四类各 **≥ 40 条**，每条描述 **≥ 50 字**），增量索引 **≤ 5 秒**内可检索；
-  - 检索召回率：基于 100 条人工标注查询集，条件加权检索 Top-5 召回率 **≥ 80%**；
-  - 响应与多轮对话：端到端响应时间 **≤ 3 秒**；单次会话多轮对话 **≥ 5 轮**且上下文不丢失；
-  - 校验与降级：四类规则校验后任务与玩家状态匹配准确率 **≥ 85%**；接口超时或不可用时 **≤ 200 ms** 降级为模板任务（且降级任务须通过规则校验）；
-  - 代码与实验规范：关键模块注释覆盖率 **≥ 60%**；响应时间、Top-5 召回率、匹配准确率各采集 **≥ 3 组**实测数据。
-- **定稿参考文献**：方案 B 共 5 篇（袁乐 2026、耿钰轩 LlaMario 2026［不附 DOI］、LIU 2025、PARK 2023、DORAN & PARBERRY 2011）。
+  - **状态采集**：覆盖背包构成、等级技能、任务进度、所处群系 4 类维度，字段 **≥ 12 项**，JSON 输出并带版本号，随玩家行为**实时更新**，单次采集 **≤ 200 ms**；
+  - **游戏知识库**：条目 **≥ 200 条**（方块与材料、生物与掉落、合成配方、地域与地貌四类各 **≥ 40 条**，每条描述 **≥ 50 字**），支持增量索引且新增条目 **≤ 5 秒**内可被检索命中；
+  - **条件加权检索**：融合语义相似度、等级适配、群系匹配与任务/背包进度重排，输出 Top-5 及分数明细；基于 100 条人工标注查询集，**Top-5 召回率 ≥ 80%**；
+  - **任务生成与多轮对话**：端到端响应时间 **≤ 3 秒**；单次会话多轮对话 **≥ 5 轮**且上下文不丢失；任务含目标、对象、数量、地点、难度、奖励与生成理由；
+  - **规则校验与降级**：实现可达性、物品合法性、难度区间、状态一致性四类校验，状态匹配准确率 **≥ 85%**；接口超时或不可用时 **≤ 200 ms** 降级为通过规则校验的模板任务；
+  - **工程与实验规范**：关键模块代码注释覆盖率 **≥ 60%**；响应时间、Top-5 召回率、匹配准确率各采集 **≥ 3 组**实测数据。
+- **定稿参考文献（方案 B 共 5 篇，禁止擅自替换）**：
+  1. 袁乐 等. 大语言模型检索增强生成优化技术研究综述[J]. 计算机学报, 2026, 49(2): 383-422. DOI: `10.11897/SP.J.1016.2026.00383`.
+  2. 耿钰轩 等. LlaMario：基于大语言模型的可控马里奥关卡生成[J]. 图学学报, 2026, 47(3): 511-523.（注：该刊 DOI 未在国际解析系统生效，引用时**不附 DOI**）
+  3. LIU X, XIE Z, JIANG S. Personalized non-player characters: a framework for character-consistent dialogue generation[J]. AI, 2025, 6(5): 93. DOI: `10.3390/ai6050093`.
+  4. PARK J S, et al. Generative agents: interactive simulacra of human behavior[C]//UIST '23. New York: ACM, 2023: 1-22. DOI: `10.1145/3586183.3606763`.
+  5. DORAN J, PARBERRY I. A prototype quest generator based on a structural analysis of quests from four MMORPGs[C]//PCGames '11. New York: ACM, 2011: 1-8. DOI: `10.1145/2000919.2000920`.（注意作者名拼写为 `Jonathon`）
 
 ---
 
-## 四、密钥安全与 Git / GitHub 维护规范
+## 五、密钥安全、Unity 架构纪律与 Git 维护
 
-1. **严禁泄露密钥**：DeepSeek API Key 等敏感凭证只能写入本地 `.env`（必须被 `.gitignore` 排除），严禁硬编码进 C#/Python 源码、配置文件、Markdown/Word 文档或对话归档，提交 Git 前必须自查 `git status` 与 `git diff`。
-2. **Git 提交与同步规范**：
-   - 忽略一切临时备份文件（`*.bak*`、`.codebuddy/`、Unity `Library/Temp/Logs`、Python `.venv/__pycache__/chroma_db`）。
-   - 按功能模块小步提交，提交信息清晰采用 `feat: ...` / `fix: ...` / `docs: ...` / `chore: ...`。
-   - 每次修改项目规则时，同步更新 `M:\毕业设计\rule\RULES.md` 与 `M:\Unity\project\Minecrafe Clone\rule\RULES.md` 并推送至 GitHub。
+1. **密钥零泄露**：DeepSeek API Key 只能存放在本地 `M:\毕业设计\rag_npc_service\.env`（已被 `.gitignore` 排除），严禁写入任何代码、配置文件、`.md` 文档或提交到 GitHub。
+2. **Unity 客户端代码纪律**：所有输入统一走 `InputManager`（禁止直接调用 `UnityEngine.Input`），所有 UI 面板继承 `UIPanel` 并订阅 `GameManager.OnStateChanged`，资源加载统一走 `ResourceLoader`，世界方块图集 `BlockAtlas.png` 与 UI `Sprite` 图标严格隔离。
+3. **规则与 Git 同步**：每次修改 `M:\毕业设计\rule\` 下的规则文件时，必须同步更新 `M:\Unity\project\Minecrafe Clone\rule\` 并提交推送到 GitHub。

@@ -1,0 +1,25 @@
+{
+  "graduation-rule-loader": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python \"../rule/enforce_rules_hook.py\" --event SessionStart",
+        "timeout": 10
+      }
+    ]
+  },
+  "markdown-only-doc-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"../rule/enforce_rules_hook.py\" --event PreToolUse",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
