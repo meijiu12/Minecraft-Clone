@@ -1,167 +1,131 @@
-# 🧱 Minecraft Clone — Unity 体素沙盒世界
+# 基于玩家状态感知的 RAG 知识库驱动体素世界 NPC 任务生成系统设计与实现
 
-> **Unity 2022.3.17f1c1** | **URP 渲染管线** | **34 个 C# 脚本 + 1 个 Shader** | **数据驱动架构**
-
-一个从零构建的程序化体素沙盒世界：无限地形生成、第一人称交互、数据驱动方块系统、状态机驱动的完整游戏流程。
+> **东莞理工学院 · 2027 届本科毕业设计项目**  
+> **研究方向**：游戏人工智能（智能 NPC 与知识库驱动） · 计算机科学与技术（元宇宙方向）  
+> **技术栈**：`Unity 2022.3.17f1c1 (URP + C#)` · `Python 3.12 + FastAPI` · `ChromaDB + bge-small-zh-v1.5` · `DeepSeek API`
 
 ---
 
-## ✨ 技术亮点
+## 📖 项目简介
 
-| 亮点 | 说明 |
+开放世界沙盒游戏的传统任务系统依赖状态机与脚本硬编码，内容易与玩家实时处境脱节且重复度高；而大语言模型直接驱动 NPC 的方案缺乏对游戏引擎运行时数据的感知能力，易受知识滞后性影响产生违背世界规则的幻觉内容。
+
+本课题以**自研程序化体素世界（Unity + C#）**为载体，设计并实现 **“引擎数据感知 — 知识库检索增强 — 大模型叙事生成 — 规则任务校验与降级”** 四层混合架构：
+1. **引擎数据感知（L1）**：实时采集玩家背包构成、等级技能、任务进度与所处群系等运行时状态，编码为结构化 JSON 快照；
+2. **条件加权检索增强（L2）**：以玩家状态作为动态检索约束与排序权重（等级不足压制越级物品、群系不符抑制无关地貌），从 200+ 条游戏领域知识库中输出强相关的 Top-5 证据；
+3. **大模型叙事生成与多轮对话（L3）**：通过配置化 HTTP 适配层接入 **DeepSeek API**，结合 NPC 人设、玩家状态与知识证据生成结构化任务及 ≥ 5 轮连贯对话；
+4. **规则任务校验与容错降级（L4）**：由 C# 规则校验器执行可达性、物品合法性、难度区间与状态一致性校验，并在接口超时或异常时于 **200 ms 内**无缝降级为合法模板任务，构建可控、可复现、可解释的动态任务生成闭环。
+
+---
+
+## 🏗️ 四层混合架构与闭环数据流
+
+```mermaid
+flowchart TD
+    subgraph Unity["Unity C# 客户端 (体素沙盒载体)"]
+        P[玩家探索 / 采集 / 背包 / 群系移动] --> L1["L1 引擎数据感知层\nPlayerStateCollector (4维度 ≥12字段 JSON, ≤200ms)"]
+        NPC["村庄 NPC 交互\n(村长 / 铁匠 / 长老)"] --> HTTP["异步通信层 UnityWebRequest\n(端到端预算 ≤3s)"]
+        L1 --> HTTP
+        HTTP --> L4["L4 规则任务校验器 (C#)\n可达性 / 物品合法性 / 难度区间 / 状态一致性"]
+        L4 -->|校验通过| QM["任务状态机 QuestManager\n接取 → 追踪 → 完成 → 奖励下发"]
+        L4 -->|失败重试/接口超时| FB["本地模板降级器 Fallback\n(≤200ms 兜底，同样经过 L4 校验)"]
+        FB --> L4
+    end
+
+    subgraph Python["Python FastAPI 服务端 (rag_npc_service)"]
+        API["REST 接口 (/chat_quest · /kb/upsert · /health)"]
+        API --> L2["L2 游戏知识库与条件加权检索\nChromaDB + bge-small-zh-v1.5\n语义初召回 Top-20 → 状态加权重排 Top-5"]
+        KB[("200+ 条游戏知识库\n增量索引 ≤5s 生效")] <--> L2
+        L2 --> L3["L3 大模型叙事生成与会话管理\nPrompt 编排 + ≥5 轮记忆 + 配置化 DeepSeek API"]
+        L3 --> API
+    end
+
+    HTTP <-->|HTTP + JSON| API
+```
+
+---
+
+## 🎯 核心技术与性能指标
+
+| 评估维度 | 目标技术指标 |
 |---|---|
-| 🔧 **数据驱动方块系统** | 每种方块一个 `ScriptableObject` 资产（`BlockDefinition`），**新增方块无需改代码**：建资产 → 拖贴图 → 跑图集工具 |
-| 🖼️ **纹理图集自动生成** | 编辑器工具 `TextureAtlasBuilder` 自动打包贴图并**回写所有资产索引**，支持 4 种贴图模式 |
-| 🧩 **状态机 + 事件驱动** | `GameManager` 统一管理 `主菜单/游戏中/暂停/物品栏` 四种状态，通过事件广播驱动 UI 显隐 |
-| 📦 **区块合并渲染** | 16×128×16 区块合并 Mesh，**渲染距离 4 时 81 个区块仅 81 个 GameObject** |
-| 🚫 **跨区块面剔除** | 相邻区块间的隐藏面不生成，大幅降低三角形数量 |
-| ♾️ **无限世界** | `Dictionary` 索引区块，以玩家为中心动态加载/卸载，协程分帧异步构建 |
-| 🎮 **完整游戏流程** | 主菜单 → 游戏 → 暂停 → 物品栏，含 36 格背包与快捷栏 |
+| **玩家状态采集** | 覆盖背包构成、等级技能、任务进度、所处群系 4 类维度，字段 **≥ 12 项**，单次采集 **≤ 200 ms** |
+| **游戏领域知识库** | 自建条目 **≥ 200 条**（方块材料、生物掉落、合成配方、地域地貌四类各 **≥ 40 条**，描述 **≥ 50 字/条**） |
+| **增量索引时效** | 新增知识条目后 **≤ 5 秒** 内可被检索命中 |
+| **条件加权检索** | 基于 100 条人工标注查询集，知识检索 **Top-5 召回率 ≥ 80%** |
+| **任务生成与对话** | 单次端到端响应时间 **≤ 3 秒**；NPC 多轮对话单次会话 **≥ 5 轮**且上下文不丢失 |
+| **规则校验准确率** | 四类规则判定并输出拒绝原因，生成任务与玩家状态 **匹配准确率 ≥ 85%** |
+| **异常降级容错** | 接口超时或不可用时 **≤ 200 ms** 降级为合法模板任务，服务不中断 |
 
 ---
 
-## ✅ 已实现功能
+## ✅ 已完成底座与模块演进路线
 
-### 世界生成
-- **Perlin 噪声 FBM 地形** — 3 倍频叠加，不同尺度噪声生成山脉与平原
-- **幂次塑形曲线** — `shapedNoise = Sign(noise) × |noise|^flatness`，制造更多可玩平原
-- **树木生成** — 独立噪声层控制森林聚团分布，两趟遍历避免树冠被地形覆写
+### 1. 已实现的自研体素世界底座（阶段 0 ~ 13）
+- **无限程序化世界**：Perlin FBM 多倍频地形与幂次塑形曲线、独立森林噪声树木生成、`16×128×16` 区块异步动态加载/卸载与跨区块隐藏面剔除。
+- **数据驱动方块与自动图集**：基于 `ScriptableObject` 的 `BlockDefinition` / `ItemDefinition` 数据驱动架构，配合编辑器 `TextureAtlasBuilder` 一键打包贴图并回写 UV 索引。
+- **角色控制与交互**：自研逐轴 AABB 碰撞与四参数惯性第一人称控制器（含疾跑 FOV 动态变化与飞行调试模式）、射线方块破坏掉落与重叠检测放置。
+- **背包与状态机 UI**：36 格背包与快捷栏堆叠/拆分交互、`GameManager` 全局事件广播 + `UIPanel` 多态面板管理。
 
-### 无限世界
-- **动态加载/卸载** — 以玩家为中心，`renderDistance=4` 加载 81 区块，协程分帧异步创建
-- **跨区块面剔除** — 通过 `World` 引用跨边界查询相邻区块，彻底消除区块间缝隙
+### 2. 毕业设计核心扩展模块（30 天冲刺路线）
+- [x] 项目总体架构设计、项目协作规则与双端工程基建
+- [ ] **第 1 周**：双端统一 ID 字典、220 条结构化游戏知识库、Chroma 增量索引与状态条件加权重排服务
+- [ ] **第 2 周**：DeepSeek API 配置化叙事生成与多轮会话记忆、100 条查询集召回率评测达标、Unity 多群系与新手村 NPC 场景扩展
+- [ ] **第 3 周**：Unity `PlayerStateCollector` 状态快照、中文 NPC 对话与任务追踪 UI、`QuestManager` 闭环、C# 四类规则校验与 200ms 模板降级
+- [ ] **第 4 周**：双端全场景联调压测、三大指标 ≥ 3 组正式实验与消融对比评测、部署与接口文档终验
 
-### 玩家系统
-- **四参数惯性系统** — 地面/空中分别控制加速度与摩擦力，手感接近原版 MC
-- **第一人称控制** — WASD 移动 + Shift 冲刺 + 空格跳跃 + CharacterController
-- **FOV 动态变化** — 冲刺时平滑过渡到更大 FOV
-
-### 方块交互
-- **左键破坏 / 右键放置** — 射线检测 + 基岩保护 + 玩家重叠检测
-- **边缘自动重建** — 区块边缘破坏/放置时，自动重建相邻区块 Mesh
-- **高亮线框** — 程序化生成 12 条边线框，`Padding=0.005` 解决 Z-Fighting
-
-### 物品栏系统（36 格）
-- **物品堆叠** — `ItemStack` 支持数量堆叠、光标拾取物品
-- **快捷栏 + 背包** — 滚轮/数字键切换，E 打开背包，拖拽整理物品
-- **数据驱动物品** — `ItemDefinition`（ScriptableObject）定义物品图标与方块绑定
-
-### UI 系统
-- **抽象类 `UIPanel`** — 面板基类通过 `abstract ShouldShow()` 声明显示时机，子类各自 `override`
-- **事件驱动刷新** — 状态变化自动广播，面板订阅 `OnStateChanged` 自动显隐
-- **统一资源加载** — `ResourceLoader` 封装所有 `Resources.Load`，未来可无缝切 Addressables
+详细排期见 [`docs/30天成果冲刺规划与架构方案.md`](./docs/30天成果冲刺规划与架构方案.md)，项目开发与记忆协作规范见 [`rule/RULES.md`](./rule/RULES.md)。
 
 ---
 
-## 🏗️ 架构设计
+## 🗂️ 仓库与工程目录结构
 
-```
-GameManager（状态机）
-    │  事件广播 OnStateChanged
-    ▼
-UIPanel 抽象类 ──► HUDPanel / MainMenuPanel / PauseMenuPanel / InventoryPanelUI
-                     （多态：各自 override ShouldShow）
-
-BlockDatabase ──► BlockDefinition（ScriptableObject × N）
-    │                 │ type / 贴图 / 贴图模式 / 掉落
-    │                 ▼
-    │            TextureAtlasBuilder（Editor 工具）
-    │                 自动打包图集 + 回写索引
-    ▼
-ChunkRenderer（程序化 Mesh + 面剔除）──► ResourceLoader（统一资源加载）
+```text
+├── Assets/
+│   ├── Data/                  # ScriptableObject 方块与物品定义资产
+│   ├── Editor/                # TextureAtlasBuilder 纹理图集构建工具
+│   ├── Resources/             # 运行时图集与配置资源
+│   ├── Scenes/                # SampleScene 主体素世界场景
+│   ├── Scripts/
+│   │   ├── Block/             # 方块数据定义、注册表与 Mesh 构建
+│   │   ├── World/             # 无限世界、区块渲染、地形与群系生成
+│   │   ├── Player/            # 第一人称控制、视角、方块与 NPC 交互
+│   │   ├── Item/              # 物品定义、堆叠与掉落物实体
+│   │   ├── UI/                # 状态机面板、36 格背包、NPC 对话与任务 HUD
+│   │   ├── Game/              # 全局状态机、统一输入管理、资源加载
+│   │   ├── State/             # [毕设 L1] 玩家运行时状态采集与 JSON 快照接口
+│   │   ├── Quest/             # [毕设核心] 动态任务数据结构与状态机流转
+│   │   ├── Validation/        # [毕设 L4] 四类规则任务校验器与 200ms 模板降级器
+│   │   └── Network/           # [毕设通信] UnityWebRequest 异步客户端与超时控制
+│   └── Textures/ & UI/        # 方块贴图与 HUD 界面资源
+├── docs/
+│   └── 30天成果冲刺规划与架构方案.md
+├── rule/
+│   └── RULES.md               # 毕业设计开发、每日记忆与 Git 协作规则
+└── AGENTS.md                  # AI 协作工作区启动指令
 ```
 
-**分层清晰**：`Block / World / Player / Item / UI / Game` 六层，职责分离，模块间通过事件与单例解耦。
+> **服务端配套目录**：Python FastAPI 检索与生成服务端位于本地 `M:\毕业设计\rag_npc_service`（通过 `HTTP + JSON` 与本 Unity 客户端解耦通信，API 密钥通过本地 `.env` 隔离注入）。
 
 ---
 
-## 🗂️ 项目结构
+## 🚀 本地运行说明
 
-```
-Assets/
-├── Data/                          # ScriptableObject 数据资产
-│   ├── Blocks/                    # 方块定义（Grass/Dirt/Stone/Bedrock/Oak/Leaves）
-│   └── Items/                     # 物品定义
-├── Editor/
-│   └── TextureAtlasBuilder.cs     # 纹理图集自动生成工具
-├── Resources/
-│   └── BlockAtlas.png             # 自动生成的纹理图集
-├── Scenes/
-│   └── SampleScene.unity          # 主场景
-├── Scripts/
-│   ├── Block/                     # 方块：数据定义、数据库、Mesh 构建
-│   ├── World/                     # 世界：区块、渲染、地形生成
-│   ├── Player/                    # 玩家：控制、视角、交互、高亮
-│   ├── Item/                      # 物品：定义、堆叠、实体
-│   ├── UI/                        # UI：面板、背包、快捷栏、光标
-│   └── Game/                      # 全局：状态机、输入、资源加载
-├── models/
-│   └── Creeper/                   # 苦力怕模型（glTF）
-└── Textures/                      # 各方块贴图源文件
-```
+1. **启动 Python RAG 服务端**（`rag_npc_service`）：
+   ```powershell
+   cd M:\毕业设计\rag_npc_service
+   copy .env.example .env   # 填入 DeepSeek API Key
+   .\.venv\Scripts\Activate.ps1
+   uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+   ```
+2. **启动 Unity 客户端**：
+   - 使用 **Unity Hub**（版本 `2022.3.17f1c1`）打开本仓库目录；
+   - 打开 `Assets/Scenes/SampleScene.unity`，点击 **Play** 运行。
 
 ---
 
-## 🚀 本地运行
+## 👤 作者信息
 
-```bash
-# 1. 克隆仓库
-git clone https://github.com/meijiu12/Minecraft-Clone.git
-
-# 2. 用 Unity Hub 打开项目（需 Unity 2022.3.17f1c1）
-
-# 3. 打开 Assets/Scenes/SampleScene.unity
-
-# 4. 点击 Play
-```
-
-### 操作说明
-
-| 操作 | 按键 |
-|---|---|
-| 移动 | WASD |
-| 冲刺 | Shift |
-| 跳跃 | 空格 |
-| 破坏方块 | 鼠标左键 |
-| 放置方块 | 鼠标右键 |
-| 切换方块 | 滚轮 / 数字键 1~9 |
-| 打开/关闭背包 | E |
-| 暂停 | ESC |
-
----
-
-## 📝 开发历程
-
-项目历经 13 个开发阶段，完整记录技术决策与 Bug 修复过程：
-
-| 阶段 | 内容 |
-|---|---|
-| 阶段 0~1 | 项目初始化、方块系统 |
-| 阶段 2~3 | 区块系统、世界生成（Perlin FBM） |
-| 阶段 4~5 | 第一人称控制、方块交互与优化 |
-| 阶段 6~13 | 数据驱动方块系统（SO）、纹理图集、无限世界、物品栏、UI 状态机 |
-
-完整笔记见 `Minecrafe_Clone_开发笔记.docx` 与 `Minecrafe_Clone_知识笔记.docx`。
-
----
-
-## 🔮 待扩展
-
-- [ ] 存档/读档系统（区块数据序列化）
-- [ ] 洞穴生成（3D Perlin 噪声）
-- [ ] 更多方块类型（沙子重力、水体、玻璃透明）
-- [ ] 光照系统（方块光照传播）
-- [ ] 多线程区块生成（Job System / Burst）
-- [ ] 多人联机（Netcode for GameObjects）
-
----
-
-## 👤 作者
-
-**叶荣轩** — 东莞理工学院 · 计算机科学与技术（元宇宙方向）· 2027 届
-
-- GitHub: [@meijiu12](https://github.com/meijiu12)
-- 求职方向：**Unity 客户端开发实习生**
-- 状态：2026 年秋季招聘中
-
-项目持续完善中，欢迎 Star ⭐ 和 Issue 交流！
+- **作者**：叶荣轩（东莞理工学院 · 计算机科学与技术［元宇宙方向］）
+- **指导教师**：陈自豪
+- **GitHub**：[@meijiu12](https://github.com/meijiu12)
