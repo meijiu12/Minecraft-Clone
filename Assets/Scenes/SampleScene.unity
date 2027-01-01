@@ -8716,6 +8716,8 @@ MonoBehaviour:
   inventoryKey: 101
   pauseKey: 27
   toggleGizmosKey: 280
+  interactKey: 102
+  ragSmokeTestKey: 290
 --- !u!4 &1049175615
 Transform:
   m_ObjectHideFlags: 0
@@ -9855,6 +9857,7 @@ GameObject:
   - component: {fileID: 1214146077}
   - component: {fileID: 1214146080}
   - component: {fileID: 1214146081}
+  - component: {fileID: 1214146082}
   m_Layer: 0
   m_Name: World
   m_TagString: Untagged
@@ -9884,6 +9887,9 @@ MonoBehaviour:
   octave3Scale: 0.1
   octave3Weight: 0.1
   terrainFlatness: 1.8
+  biomeNoiseScale: 0.0055
+  spawnPlainsRadius: 28
+  rockyHillsHeightBoost: 10
   treeChance: 0.02
   treeMinTrunk: 4
   treeMaxTrunk: 6
@@ -9951,12 +9957,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   blocks:
-  - {fileID: 11400000, guid: 26b120ac7b150f44eb66fe72052a01da, type: 2}
-  - {fileID: 11400000, guid: 1698ce6ae56002e4c8c2ca8633e6b971, type: 2}
   - {fileID: 11400000, guid: 232cb58bb0654a6488659665f732f0a1, type: 2}
-  - {fileID: 11400000, guid: f4513665b9783fc4c8c0a940355e71f6, type: 2}
-  - {fileID: 11400000, guid: 9c28ac3f190389d4facb1b3a35e002fa, type: 2}
+  - {fileID: 11400000, guid: 1698ce6ae56002e4c8c2ca8633e6b971, type: 2}
   - {fileID: 11400000, guid: 47ada012a952adc42a9d1aef853ec1bf, type: 2}
+  - {fileID: 11400000, guid: 26b120ac7b150f44eb66fe72052a01da, type: 2}
+  - {fileID: 11400000, guid: 9c28ac3f190389d4facb1b3a35e002fa, type: 2}
+  - {fileID: 11400000, guid: f4513665b9783fc4c8c0a940355e71f6, type: 2}
+  - {fileID: 11400000, guid: a658d299b668afe47ba6dfee111f67e9, type: 2}
+  - {fileID: 11400000, guid: 4b47ba1d270aa5d4c9a7858341353454, type: 2}
+  - {fileID: 11400000, guid: 153421774aa85934cb60a3e0bf96b7ab, type: 2}
+  - {fileID: 11400000, guid: 378738d45ad25524f977561bd1b70c1d, type: 2}
+  - {fileID: 11400000, guid: 6f02c9c7b7de2d145b91716f1be7cd63, type: 2}
+  - {fileID: 11400000, guid: 674f3ee018062c04d81a0fbb30bf9b63, type: 2}
+--- !u!114 &1214146082
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1214146076}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fc9a251cbf69ca940a751bbbfb0e9fca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  autoCycle: 1
+  dayLengthSeconds: 300
+  normalizedTime: 0.25
+  timeOfDay: day
+  weather: clear
 --- !u!1 &1247409047
 GameObject:
   m_ObjectHideFlags: 0
@@ -11842,6 +11871,8 @@ GameObject:
   - component: {fileID: 1499947092}
   - component: {fileID: 1499947091}
   - component: {fileID: 1499947093}
+  - component: {fileID: 1499947095}
+  - component: {fileID: 1499947094}
   m_Layer: 6
   m_Name: Player
   m_TagString: Player
@@ -11930,6 +11961,43 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   spawnOffsetY: 2
   spawnRadius: 100
+--- !u!114 &1499947094
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1499947089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6b3c067a8b2117449dd82a873c0b571, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  pollIntervalSeconds: 0.5
+  positionDeltaThreshold: 1.5
+  playerTransform: {fileID: 0}
+  terrainGenerator: {fileID: 0}
+  world: {fileID: 0}
+  progression: {fileID: 0}
+  worldEnvironment: {fileID: 0}
+--- !u!114 &1499947095
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1499947089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67fd4bf627b6ab4499b72c52920e08d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  playerLevel: 1
+  playerExp: 0
+  totalBlocksMined: 0
+  unlockedSkills:
+  - skl_basic_gathering
+  - skl_woodcutting
 --- !u!1 &1519209928
 GameObject:
   m_ObjectHideFlags: 0
@@ -14981,6 +15049,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1856993217}
   - component: {fileID: 1856993216}
+  - component: {fileID: 1856993219}
+  - component: {fileID: 1856993218}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -15016,6 +15086,50 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1856993218
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856993215}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ffccc0130fe70c4fa308ceb72e9ce78, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  chatQuestUrl: http://127.0.0.1:8000/api/v1/chat_quest
+  sessionId: sess_unity_w1d7_smoke
+  defaultNpcId: npc_chief
+  defaultMessage: "\u9644\u8FD1\u6709\u4EC0\u4E48\u9002\u5408\u6211\u91C7\u96C6\u7684\u8D44\u6E90\uFF1F\u8BF7\u7ED9\u6211\u6D3E\u4E2A\u5408\u9002\u7684\u4EFB\u52A1\u3002"
+  timeoutSeconds: 3
+--- !u!114 &1856993219
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856993215}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c946ed4821900aa4085918a01000b4e9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  registeredItems:
+  - {fileID: 11400000, guid: 8b40d9d82f9c1f14aa80b457a926e34e, type: 2}
+  - {fileID: 11400000, guid: c72f9f9f01d4b2542985498d951acbd8, type: 2}
+  - {fileID: 11400000, guid: 9d6281e9253eb57498ab175ed0af12e3, type: 2}
+  - {fileID: 11400000, guid: 995f4e8054d949e4988e4218acb84fbd, type: 2}
+  - {fileID: 11400000, guid: 66e58643ccca0024eb342d12dfb10b9a, type: 2}
+  - {fileID: 11400000, guid: a299d2a1aa1f68c4c9b4f17af8b26643, type: 2}
+  - {fileID: 11400000, guid: f8bcd66064432f142a426bb5226450f5, type: 2}
+  - {fileID: 11400000, guid: 9361ca91c00e59c448edf320b3020b16, type: 2}
+  - {fileID: 11400000, guid: 069474a653e972c42a1ff1775ac44d48, type: 2}
+  - {fileID: 11400000, guid: afd430a674ef1af40bf1fb2bb0091ebd, type: 2}
+  - {fileID: 11400000, guid: c657f98dc8e4cf54ba7e1b06d583f66a, type: 2}
+  - {fileID: 11400000, guid: c365596da007cba4b8b7024b33aa6827, type: 2}
+  - {fileID: 11400000, guid: 3dfbe02cf99ff9c45911e211ba171ac6, type: 2}
+  - {fileID: 11400000, guid: e02ba2a7ce6c6d045b2532f91fc089cd, type: 2}
 --- !u!1 &1864229758
 GameObject:
   m_ObjectHideFlags: 0

@@ -45,20 +45,42 @@ public class ItemEntity : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 构建掉落物 3D 视觉表现：
+    /// - 可放置方块（placeable=true 且非 Air）：复用共享方块图集与 BlockMeshBuilder 绘制迷你立方体；
+    /// - 非放置物品（矿材/工具/消耗品）：绘制独立 Sprite 公告板，避免将整张 BlockAtlas.png 误贴在立方体上。
+    /// </summary>
     private void CreateVisual(ItemDefinition def)
     {
         visual = new GameObject("ItemVisual");
         visual.transform.SetParent(transform, false);
-        visual.transform.localScale = Vector3.one * 0.3f;
         visual.transform.localPosition = Vector3.zero;
 
-        var mf = visual.AddComponent<MeshFilter>();
-        var mr = visual.AddComponent<MeshRenderer>();
+        if (def != null && def.placeable && def.blockType != BlockType.Air)
+        {
+            visual.transform.localScale = Vector3.one * 0.3f;
+            var mf = visual.AddComponent<MeshFilter>();
+            var mr = visual.AddComponent<MeshRenderer>();
+            mr.material = Chunk.GetSharedMaterial();
+            mf.mesh = BlockMeshBuilder.BuildCube(def.blockType);
+            return;
+        }
 
-        mr.material = Chunk.GetSharedMaterial();
-
-        // 用共享的方块 Mesh 生成器
-        mf.mesh = BlockMeshBuilder.BuildCube(def.blockType);
+        // 非放置物品分支：优先用 UI 独立 Sprite 渲染，缺失图标时使用轻量纯色菱晶兜底
+        if (def != null && def.icon != null)
+        {
+            visual.transform.localScale = Vector3.one * 0.45f;
+            var sr = visual.AddComponent<SpriteRenderer>();
+            sr.sprite = def.icon;
+        }
+        else
+        {
+            GameObject fallbackCube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            fallbackCube.name = "FallbackIcon";
+            fallbackCube.transform.SetParent(visual.transform, false);
+            fallbackCube.transform.localScale = new Vector3(0.24f, 0.24f, 0.08f);
+            Destroy(fallbackCube.GetComponent<Collider>());
+        }
     }
 
     private void TryPickup()

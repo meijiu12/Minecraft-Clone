@@ -106,7 +106,7 @@ public class BlockHighlight : MonoBehaviour
         // 从屏幕中心发射射线
         Ray ray = new Ray(cam.transform.position, cam.transform.forward);
 
-        int layerMask = ~LayerMask.GetMask("Player");  // 忽略 Player 层
+        int layerMask = ~LayerMask.GetMask("Player", "NPC");  // 忽略 Player 与 NPC 层，避免对着 NPC 绘制方块线框
         if (Physics.Raycast(ray, out RaycastHit hit, maxDistance,layerMask))
         {
             // 从命中点沿法线方向稍微后退，得到方块内部坐标

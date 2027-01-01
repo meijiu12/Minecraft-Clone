@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23b294020d52e93449266ed65503c4a6, type: 3}
+  m_Name: Cobblestone
+  m_EditorClassIdentifier: 
+  type: 10
+  contentId: blk_cobblestone
+  displayName: "\u5706\u77F3"
+  isSolid: 1
+  breakable: 1
+  isTransparent: 0
+  isReplaceable: 0
+  dropItem: {fileID: 11400000, guid: 069474a653e972c42a1ff1775ac44d48, type: 2}
+  textureMode: 0
+  topTexture: {fileID: 2800000, guid: 0bcb32e5cd3134648a994751dd5c767b, type: 3}
+  sideTexture: {fileID: 2800000, guid: 0bcb32e5cd3134648a994751dd5c767b, type: 3}
+  bottomTexture: {fileID: 2800000, guid: 0bcb32e5cd3134648a994751dd5c767b, type: 3}
+  topTex: 9
+  sideTex: 9
+  bottomTex: 9

@@ -13,8 +13,10 @@ MonoBehaviour:
   m_Name: Leaves
   m_EditorClassIdentifier: 
   type: 6
+  contentId: blk_leaves
   displayName: "\u6811\u53F6"
   isSolid: 1
+  breakable: 1
   isTransparent: 0
   isReplaceable: 0
   dropItem: {fileID: 11400000, guid: 66e58643ccca0024eb342d12dfb10b9a, type: 2}

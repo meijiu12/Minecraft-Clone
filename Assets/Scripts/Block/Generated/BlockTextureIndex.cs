@@ -7,7 +7,7 @@
 public static class BlockTextureIndex
 {
     public const int AtlasColumns = 4;
-    public const int AtlasRows = 2;
+    public const int AtlasRows = 4;
 
     public const int TEX_BEDROCK = 0;
     public const int TEX_DIRT = 1;
@@ -17,4 +17,10 @@ public static class BlockTextureIndex
     public const int TEX_AZALEA_LEAVES = 5;
     public const int TEX_OAK_LOG = 6;
     public const int TEX_OAK_LOG_TOP = 7;
+    public const int TEX_COAL_ORE = 8;
+    public const int TEX_COBBLESTONE = 9;
+    public const int TEX_IRON_ORE = 10;
+    public const int TEX_OAK_PLANKS = 11;
+    public const int TEX_SAND = 12;
+    public const int TEX_SANDSTONE = 13;
 }

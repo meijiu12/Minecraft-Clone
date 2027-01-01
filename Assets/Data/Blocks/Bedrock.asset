@@ -13,10 +13,13 @@ MonoBehaviour:
   m_Name: Bedrock
   m_EditorClassIdentifier: 
   type: 4
+  contentId: blk_bedrock
   displayName: "\u57FA\u5CA9"
   isSolid: 1
+  breakable: 0
   isTransparent: 0
   isReplaceable: 0
+  dropItem: {fileID: 0}
   textureMode: 0
   topTexture: {fileID: 2800000, guid: ecb18a389127fab4da9d4dec887cff96, type: 3}
   sideTexture: {fileID: 0}

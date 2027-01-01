@@ -12,8 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b8a4a24fb9ab0514b84db2c32e72a602, type: 3}
   m_Name: GrassBlock
   m_EditorClassIdentifier: 
+  contentId: blk_grass
   itemName: "\u8349\u65B9\u5757"
   icon: {fileID: 21300000, guid: f6518feb85117544499da0420dc60f48, type: 2}
   maxStackSize: 64
+  toolTier: 0
+  minLevel: 1
   placeable: 1
   blockType: 1

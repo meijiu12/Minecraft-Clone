@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -7,6 +8,11 @@ using UnityEngine;
 [RequireComponent(typeof(Camera))]
 public class BlockInteraction : MonoBehaviour
 {
+    /// <summary>方块成功被玩家破坏时广播（供 L1 玩家成长与任务追踪模块订阅）</summary>
+    public static event Action<BlockType, Vector3Int> OnBlockMined;
+
+    /// <summary>方块成功被玩家放置时广播（供任务建造进度追踪模块订阅）</summary>
+    public static event Action<BlockType, Vector3Int> OnBlockPlaced;
     [Header("交互设置")]
     [SerializeField] private float interactionRange = 8f;
 
@@ -35,7 +41,7 @@ public class BlockInteraction : MonoBehaviour
         // 从屏幕中心发射射线
         Ray ray = new Ray(cam.transform.position, cam.transform.forward);
 
-        int layerMask = ~LayerMask.GetMask("Player");  // 忽略 Player 层
+        int layerMask = ~LayerMask.GetMask("Player", "NPC");  // 忽略 Player 与 NPC 层，防止点击 NPC 误破坏/误放置方块
         if (Physics.Raycast(ray, out RaycastHit hit, interactionRange,layerMask))
         {
             // 计算命中的方块世界坐标
@@ -101,8 +107,9 @@ public class BlockInteraction : MonoBehaviour
         // 检查并重建相邻区块（如果在区块边缘）
         RebuildNeighborIfOnEdge(worldPos, localPos);
 
-        // 生成掉落物
+        // 生成掉落物并通知订阅者（L1 状态感知与挖掘统计）
         SpawnDrop(block, worldPos);
+        OnBlockMined?.Invoke(block, worldPos);
 
     }
 
@@ -167,8 +174,9 @@ public class BlockInteraction : MonoBehaviour
         // 检查并重建相邻区块
         RebuildNeighborIfOnEdge(worldPos, localPos);
 
-        // ★ 放置成功后，消耗 1 个
+        // ★ 放置成功后，消耗 1 个并广播放置事件
         Inventory.Instance.ConsumeItem(Inventory.Instance.selectedHotbarIndex, 1);
+        OnBlockPlaced?.Invoke(selected.def.blockType, worldPos);
     }
 
     /// <summary>

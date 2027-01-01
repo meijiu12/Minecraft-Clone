@@ -25,6 +25,9 @@ public class World : MonoBehaviour
     private Vector2Int lastPlayerChunk;
     private GameObject borderLinesContainer;
 
+    /// <summary>当前世界已加载区块半径（renderDistance + loadRadiusExtra），供 L1 状态快照读取。</summary>
+    public int LoadedChunkRadius => renderDistance + loadRadiusExtra;
+
     private void Awake()
     {
         terrainGenerator = GetComponent<TerrainGenerator>();

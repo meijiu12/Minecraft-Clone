@@ -13,8 +13,10 @@ MonoBehaviour:
   m_Name: Stone
   m_EditorClassIdentifier: 
   type: 3
+  contentId: blk_stone
   displayName: "\u77F3\u5934"
   isSolid: 1
+  breakable: 1
   isTransparent: 0
   isReplaceable: 0
   dropItem: {fileID: 11400000, guid: 9d6281e9253eb57498ab175ed0af12e3, type: 2}

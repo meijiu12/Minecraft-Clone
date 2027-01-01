@@ -13,8 +13,10 @@ MonoBehaviour:
   m_Name: Grass
   m_EditorClassIdentifier: 
   type: 1
+  contentId: blk_grass
   displayName: "\u8349\u65B9\u5757"
   isSolid: 1
+  breakable: 1
   isTransparent: 0
   isReplaceable: 0
   dropItem: {fileID: 11400000, guid: 8b40d9d82f9c1f14aa80b457a926e34e, type: 2}

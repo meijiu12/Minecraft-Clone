@@ -13,8 +13,10 @@ MonoBehaviour:
   m_Name: Oak
   m_EditorClassIdentifier: 
   type: 5
+  contentId: blk_oak_log
   displayName: "\u6A61\u6728"
   isSolid: 1
+  breakable: 1
   isTransparent: 0
   isReplaceable: 0
   dropItem: {fileID: 11400000, guid: 995f4e8054d949e4988e4218acb84fbd, type: 2}
