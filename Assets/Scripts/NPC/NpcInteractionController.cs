@@ -40,6 +40,7 @@ public class NpcInteractionController : MonoBehaviour
     private void Start()
     {
         cachedCam = Camera.main;
+        if (cachedCam == null) cachedCam = FindObjectOfType<Camera>();
         smokeTest = GetComponent<RagServiceMockSmokeTest>();
         if (smokeTest == null) smokeTest = FindObjectOfType<RagServiceMockSmokeTest>();
     }
@@ -53,6 +54,7 @@ public class NpcInteractionController : MonoBehaviour
         }
 
         if (cachedCam == null) cachedCam = Camera.main;
+        if (cachedCam == null) cachedCam = FindObjectOfType<Camera>();
         if (cachedCam == null) return;
 
         UpdateNpcFocusRaycast();

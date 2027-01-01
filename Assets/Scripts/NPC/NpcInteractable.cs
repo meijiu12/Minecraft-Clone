@@ -18,6 +18,7 @@ public class NpcInteractable : MonoBehaviour
     private TextMeshPro nameplateText;
     private Transform nameplateTransform;
     private Transform playerTransform;
+    private Camera activeCamera;
     private bool isFocused;
 
     /// <summary>获取该 NPC 的标准配置档案。</summary>
@@ -60,15 +61,25 @@ public class NpcInteractable : MonoBehaviour
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * 5f);
             }
         }
+    }
 
-        // 2. 头顶 3D 名牌始终正对主摄像机（Billboard）
-        Camera mainCam = Camera.main;
-        if (nameplateTransform != null && mainCam != null)
+    private void LateUpdate()
+    {
+        // 2. 在 LateUpdate 中同步头顶 3D 名牌朝向与摄像机完全一致（消除单帧抖动，确保文字正向可读不镜像）
+        SyncNameplateRotation();
+    }
+
+    /// <summary>将世界空间 3D 名牌旋转同步至当前摄像机旋转，保证正面（-Z）始终朝向玩家屏幕。</summary>
+    private void SyncNameplateRotation()
+    {
+        if (activeCamera == null)
         {
-            nameplateTransform.rotation = Quaternion.LookRotation(
-                nameplateTransform.position - mainCam.transform.position,
-                Vector3.up
-            );
+            activeCamera = Camera.main;
+            if (activeCamera == null) activeCamera = FindObjectOfType<Camera>();
+        }
+        if (nameplateTransform != null && activeCamera != null)
+        {
+            nameplateTransform.rotation = activeCamera.transform.rotation;
         }
     }
 
@@ -150,14 +161,18 @@ public class NpcInteractable : MonoBehaviour
     {
         GameObject plateObj = new GameObject("Nameplate3D");
         plateObj.transform.SetParent(transform, false);
-        plateObj.transform.localPosition = new Vector3(0f, 2.28f, 0f);
-        nameplateTransform = plateObj.transform;
 
+        // 注意：AddComponent<TextMeshPro>() 会将普通 Transform 替换为 RectTransform，
+        // 因此必须在挂载 TMP 之后再缓存 nameplateTransform 并设置位置与朝向！
         nameplateText = plateObj.AddComponent<TextMeshPro>();
+        nameplateTransform = nameplateText.rectTransform;
+        nameplateTransform.localPosition = new Vector3(0f, 2.28f, 0f);
+
         nameplateText.alignment = TextAlignmentOptions.Center;
         nameplateText.fontSize = 2.6f;
         nameplateText.enableAutoSizing = false; // 严格遵循 optimize-text-mesh-pro 规范
         nameplateText.rectTransform.sizeDelta = new Vector2(4.2f, 1.2f);
+        SyncNameplateRotation();
     }
 
     /// <summary>添加统一根节点胶囊碰撞体并将整个 NPC 树划归 Layer 7 = NPC。</summary>

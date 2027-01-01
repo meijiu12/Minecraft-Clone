@@ -232,6 +232,10 @@ public class TerrainGenerator : MonoBehaviour
                 if (biome == BiomeType.SandyArid || biome == BiomeType.RockyHills)
                     continue;
 
+                // 出生点与新手村庄核心区域强制禁树（x∈[-10, 10], z∈[-6, 18]），杜绝玩家出生在树下被树叶卡住
+                if (worldX >= -10f && worldX <= 10f && worldZ >= -6f && worldZ <= 18f)
+                    continue;
+
                 int terrainHeight = GetTerrainHeight(chunk, x, z);
                 bool isGrassTop = (terrainHeight >= 1
                     && chunk.GetBlock(x, terrainHeight, z) == BlockType.GrassBlock);

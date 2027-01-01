@@ -1947,7 +1947,7 @@ GameObject:
   - component: {fileID: 326352459}
   m_Layer: 0
   m_Name: MainCamera
-  m_TagString: Untagged
+  m_TagString: MainCamera
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -11988,7 +11988,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   spawnOffsetY: 2
-  spawnRadius: 100
+  spawnXZ: {x: 0.5, y: 0.5}
 --- !u!114 &1499947094
 MonoBehaviour:
   m_ObjectHideFlags: 0

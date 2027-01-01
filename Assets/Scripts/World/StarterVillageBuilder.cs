@@ -48,9 +48,9 @@ public class StarterVillageBuilder : MonoBehaviour
     /// <summary>等待出生点周边区块加载完毕后，一次性建造新手村庄并刷新相关区块网格。</summary>
     private IEnumerator BuildVillageWhenChunksReady()
     {
-        // 等待 World.Start 加载周边区块（最多等待 3 秒兜底）
+        // 持续等待村庄区块加载完成（最多 15 秒，避免异步分帧未完成就提前跳过）
         float waited = 0f;
-        while (waited < 3f)
+        while (waited < 15f)
         {
             if (AreVillageChunksLoaded()) break;
             waited += 0.1f;
@@ -63,16 +63,18 @@ public class StarterVillageBuilder : MonoBehaviour
             yield break;
         }
 
+        // 等一帧确保 ChunkRenderer 初始异步网格完成后再覆盖写入，避免旧网格协程覆盖村庄方块
+        yield return null;
         BuildVillageStructures();
     }
 
-    /// <summary>判断村庄覆盖的四角区块是否已加载完成。</summary>
+    /// <summary>判断村庄与南侧迎宾步道覆盖的全部区块是否已加载完成。</summary>
     private bool AreVillageChunksLoaded()
     {
         if (world == null) return false;
         int minX = plazaCenterXZ.x - plazaHalfSize - 2;
         int maxX = plazaCenterXZ.x + plazaHalfSize + 2;
-        int minZ = plazaCenterXZ.y - plazaHalfSize - 2;
+        int minZ = Mathf.Min(plazaCenterXZ.y - plazaHalfSize - 2, -3);
         int maxZ = plazaCenterXZ.y + plazaHalfSize + 2;
         return world.GetChunkAt(new Vector3Int(minX, 60, minZ)) != null
             && world.GetChunkAt(new Vector3Int(maxX, 60, minZ)) != null
@@ -124,6 +126,19 @@ public class StarterVillageBuilder : MonoBehaviour
             }
         }
 
+        // 1.5 铺设从出生点 (0, 0) 直通广场南缘的 3 格宽迎宾圆石步道并清空上方树叶/杂块
+        for (int wx = cx - 1; wx <= cx + 1; wx++)
+        {
+            for (int wz = -2; wz < cz - plazaHalfSize; wz++)
+            {
+                for (int y = baseY - 2; y < baseY; y++)
+                    SetBlockAndTrack(wx, y, wz, BlockType.Dirt, dirtyChunks);
+                SetBlockAndTrack(wx, baseY, wz, floorBorder, dirtyChunks);
+                for (int y = baseY + 1; y <= baseY + 6; y++)
+                    SetBlockAndTrack(wx, y, wz, BlockType.Air, dirtyChunks);
+            }
+        }
+
         // 2. 西北角：村长议事木屋亭（npc_chief）
         BuildPavilion(cx - 4, baseY, cz + 3, BlockType.oak, floorMain, dirtyChunks);
 
@@ -134,11 +149,31 @@ public class StarterVillageBuilder : MonoBehaviour
         // 4. 正北侧：长老编年史石亭（npc_elder，砂岩立柱配木板檐）
         BuildPavilion(cx, baseY, cz + 4, sandTrim, floorMain, dirtyChunks);
 
+        // 4.5 南侧迎宾木石村门柱（宽 5 格、高 4 格敞开村门，完整框出村庄广场与 3 位 NPC）
+        for (int h = 1; h <= 4; h++)
+        {
+            SetBlockAndTrack(cx - 3, baseY + h, cz - plazaHalfSize, BlockType.oak, dirtyChunks);
+            SetBlockAndTrack(cx + 3, baseY + h, cz - plazaHalfSize, BlockType.oak, dirtyChunks);
+        }
+        for (int ox = -3; ox <= 3; ox++)
+            SetBlockAndTrack(cx + ox, baseY + 5, cz - plazaHalfSize, floorMain, dirtyChunks);
+
         // 5. 批量重建所有受改动区块的渲染网格与碰撞体
         foreach (Chunk c in dirtyChunks)
         {
             ChunkRenderer cr = c.GetComponent<ChunkRenderer>();
             if (cr != null) cr.BuildMesh();
+        }
+
+        // 5.5 若玩家此时位于村庄广场/步道范围内且高度低于新铺地面，自动平稳抬升防止卡脚
+        GameObject playerObj = GameObject.FindGameObjectWithTag("Player");
+        if (playerObj != null)
+        {
+            Vector3 p = playerObj.transform.position;
+            bool inFootprint = p.x >= cx - plazaHalfSize - 1 && p.x <= cx + plazaHalfSize + 1
+                            && p.z >= -3f && p.z <= cz + plazaHalfSize + 1;
+            if (inFootprint && p.y < baseY + 1.05f)
+                playerObj.transform.position = new Vector3(p.x, baseY + 1.2f, p.z);
         }
 
         IsBuilt = true;

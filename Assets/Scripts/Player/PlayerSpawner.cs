@@ -1,14 +1,14 @@
 using UnityEngine;
 
 /// <summary>
-/// 玩家出生点 —— 基于地形种子生成随机出生坐标，y 取地面高度
-/// 同一种子 → 同一个出生点（确定性），不同种子 → 不同出生点
+/// 玩家出生点 —— 确定性出生在新手村庄南侧入口（翠绿平原开阔无树安全区），
+/// 出生即正面朝向新手村庄中央广场与 3 名村庄 NPC（距离仅约 8~10 格）。
 /// </summary>
 public class PlayerSpawner : MonoBehaviour
 {
-    [Header("出生设置")]
+    [Header("出生设置（紧邻新手村庄入口）")]
     [SerializeField] private float spawnOffsetY = 0.5f;   // 地面上方高度
-    [SerializeField] private int spawnRadius = 100;       // 原点周围 ±100 格内随机
+    [SerializeField] private Vector2 spawnXZ = new Vector2(0.5f, 0.5f); // 村庄南侧入口开阔草地
 
     private void Awake()
     {
@@ -22,13 +22,12 @@ public class PlayerSpawner : MonoBehaviour
         // 确保种子和噪声偏移就绪（幂等，时序安全）
         terrain.InitNoiseOffsets();
 
-        // 用地形种子生成随机出生坐标（System.Random 同种子序列确定 → 同一种子同出生点）
-        System.Random rng = new System.Random(terrain.Seed);
-        float x = rng.Next(-spawnRadius, spawnRadius + 1) + 0.5f;
-        float z = rng.Next(-spawnRadius, spawnRadius + 1) + 0.5f;
-
-        // y = 该坐标的地面高度，玩家站地面上方 0.5
-        float groundY = terrain.GetSurfaceHeightAt(x, z);
-        transform.position = new Vector3(x, groundY + spawnOffsetY, z);
+        // 出生在新手村南侧迎宾步道上，高度与村庄广场基准面（PlazaSurfaceY）对齐
+        float plazaGroundY = Mathf.RoundToInt(terrain.GetSurfaceHeightAt(0f, 8f));
+        float spawnGroundY = terrain.GetSurfaceHeightAt(spawnXZ.x, spawnXZ.y);
+        float groundY = Mathf.Max(spawnGroundY, plazaGroundY);
+        transform.position = new Vector3(spawnXZ.x, groundY + 1f + spawnOffsetY, spawnXZ.y);
+        // 出生面向 +Z（正对新手村庄中央广场与 3 名 NPC）
+        transform.rotation = Quaternion.identity;
     }
 }

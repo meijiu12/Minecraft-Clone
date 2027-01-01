@@ -63,16 +63,17 @@ public class NpcVillageSpawner : MonoBehaviour
         }
     }
 
-    /// <summary>等待新手村庄建造完毕后生成三名标准 NPC。</summary>
+    /// <summary>等待新手村庄建造完毕后生成三名标准 NPC（确保脚底严丝合缝站在广场地砖上）。</summary>
     private IEnumerator SpawnWhenVillageReady()
     {
         float waited = 0f;
-        while (villageBuilder != null && !villageBuilder.IsBuilt && waited < 4f)
+        while (villageBuilder != null && !villageBuilder.IsBuilt && waited < 16f)
         {
             waited += 0.1f;
             yield return new WaitForSeconds(0.1f);
         }
-        SpawnAllVillageNpcs();
+        if (spawnedNpcs.Count == 0)
+            SpawnAllVillageNpcs();
     }
 
     /// <summary>按与 content_registry.json 对齐的 3 份档案实例化全部村庄 NPC。</summary>
@@ -94,7 +95,7 @@ public class NpcVillageSpawner : MonoBehaviour
                 defaultPrompt = "村长你好，我刚来到营地，请结合我当前状态派一个合适的新手采集或建设任务。",
                 robeColor = new Color(0.20f, 0.48f, 0.78f),
                 accentColor = new Color(0.95f, 0.78f, 0.25f),
-                plazaOffset = new Vector2(-4f, 2f)
+                plazaOffset = new Vector2(-4f, 1f)
             },
             new NpcProfile
             {
@@ -104,7 +105,7 @@ public class NpcVillageSpawner : MonoBehaviour
                 defaultPrompt = "巴隆铁匠，请看看我的装备和背包，帮我派一个采石、挖矿或工坊筹备委托吧。",
                 robeColor = new Color(0.38f, 0.24f, 0.18f),
                 accentColor = new Color(0.75f, 0.32f, 0.16f),
-                plazaOffset = new Vector2(4f, 2f)
+                plazaOffset = new Vector2(4f, 1f)
             },
             new NpcProfile
             {
@@ -114,7 +115,7 @@ public class NpcVillageSpawner : MonoBehaviour
                 defaultPrompt = "长老莫里斯，我想了解附近群系的地貌生态，并接取一项适合我当前等级的勘测任务。",
                 robeColor = new Color(0.45f, 0.28f, 0.65f),
                 accentColor = new Color(0.88f, 0.85f, 0.96f),
-                plazaOffset = new Vector2(0f, 3f)
+                plazaOffset = new Vector2(0f, 2f)
             }
         };
 

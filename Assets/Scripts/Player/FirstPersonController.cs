@@ -148,6 +148,9 @@ public class FirstPersonController : MonoBehaviour
         float targetSpeed = baseSpeed + sprintSpeedBonus;
         Vector3 targetVelocity = moveDir * targetSpeed;
 
+        // 限幅单帧时间步长（<= 50ms），避免首帧加载或切屏卡顿造成高速穿地隧道效应
+        float dt = Mathf.Min(Time.deltaTime, 0.05f);
+
         // ==================== 水平速度（惯性系统） ====================
         if (moveDir.magnitude > 0.1f)
         {
@@ -155,7 +158,7 @@ public class FirstPersonController : MonoBehaviour
             if (isGrounded || isFlying)
             {
                 horizontalVelocity = Vector3.MoveTowards(
-                    horizontalVelocity, targetVelocity, groundAcceleration * Time.deltaTime);
+                    horizontalVelocity, targetVelocity, groundAcceleration * dt);
             }
             else
             {
@@ -164,13 +167,13 @@ public class FirstPersonController : MonoBehaviour
                 Vector3 perpComponent = horizontalVelocity - alongComponent;
 
                 alongComponent = Vector3.MoveTowards(
-                    alongComponent, targetVelocity, airAcceleration * Time.deltaTime);
+                    alongComponent, targetVelocity, airAcceleration * dt);
 
                 if (alongComponent.magnitude < minAirSpeed)
                     alongComponent = moveDir * minAirSpeed;
 
                 perpComponent = Vector3.MoveTowards(
-                    perpComponent, Vector3.zero, airFriction * Time.deltaTime);
+                    perpComponent, Vector3.zero, airFriction * dt);
 
                 horizontalVelocity = alongComponent + perpComponent;
             }
@@ -180,7 +183,7 @@ public class FirstPersonController : MonoBehaviour
             // ★ 锁定时 h=v=0 会走这里 → 惯性自然减速到 0
             float friction = isGrounded ? groundFriction : airFriction;
             horizontalVelocity = Vector3.MoveTowards(
-                horizontalVelocity, Vector3.zero, friction * Time.deltaTime);
+                horizontalVelocity, Vector3.zero, friction * dt);
         }
 
         // ==================== 基础速度比值 ====================
@@ -204,11 +207,11 @@ public class FirstPersonController : MonoBehaviour
             // 普通：跳跃 + 重力
             if (InputManager.Instance.JumpPressed && isGrounded)
                 velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
-            velocity.y += gravity * Time.deltaTime;
+            velocity.y += gravity * dt;
         }
 
         // ==================== 合并移动（逐轴 AABB） ====================
-        Vector3 motion = (horizontalVelocity + velocity) * Time.deltaTime;
+        Vector3 motion = (horizontalVelocity + velocity) * dt;
         MoveWithCollision(motion);
     }
 
@@ -278,13 +281,13 @@ public class FirstPersonController : MonoBehaviour
         // 反复解析：墙角多面接触时一次可能推不干净，最多 4 次
         for (int iter = 0; iter < 4; iter++)
         {
-            if (!TryResolveOnAxis(axis))
+            if (!TryResolveOnAxis(axis, amount))
                 break;
         }
     }
 
     /// <summary>遍历玩家 AABB 覆盖的方块，撞到就沿当前移动轴贴回表面；返回 true 表示发生了贴回</summary>
-    private bool TryResolveOnAxis(Vector3 axis)
+    private bool TryResolveOnAxis(Vector3 axis, float moveAmount)
     {
         Bounds p = PlayerBounds;
         int minX = Mathf.FloorToInt(p.min.x + 0.001f);
@@ -321,24 +324,25 @@ public class FirstPersonController : MonoBehaviour
                     transform.position.y,
                     transform.position.z < z + 0.5f ? z - halfZ : z + 1f + halfZ);
             }
-            else // Y 轴
+            else // Y 轴：按移动方向确定顶头还是落地，彻底杜绝下落穿地
             {
-                if (transform.position.y + boxCollider.center.y < y + 0.5f)
+                if (moveAmount > 0f)
                 {
-                    // 玩家在方块下方 → 头顶贴方块底面
+                    // 向上跳跃顶头 → 头顶贴方块底面
                     transform.position = new Vector3(
                         transform.position.x,
                         y - boxCollider.size.y,
                         transform.position.z);
-                    velocity.y = 0f;   // ★ 顶头瞬间 Y 速度归零 → 下一帧重力马上让玩家下坠
+                    velocity.y = 0f;
                 }
                 else
                 {
-                    // 玩家在方块上方 → 脚底贴方块顶面（= 落地）
+                    // 向下坠落着地 → 脚底贴方块顶面
                     transform.position = new Vector3(
                         transform.position.x,
                         y + 1f,
                         transform.position.z);
+                    if (velocity.y < 0f) velocity.y = 0f;
                 }
             }
 
