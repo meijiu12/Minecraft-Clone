@@ -310,7 +310,11 @@ public class PlayerStateCollector : MonoBehaviour, IPlayerStateProvider
     private void ResolveDependencies()
     {
         if (playerTransform == null) playerTransform = transform;
-        if (progression == null) progression = GetComponent<PlayerProgression>() ?? PlayerProgression.Instance;
+        if (progression == null)
+        {
+            progression = GetComponent<PlayerProgression>();
+            if (progression == null) progression = PlayerProgression.Instance;
+        }
         if (terrainGenerator == null) terrainGenerator = FindObjectOfType<TerrainGenerator>();
         if (world == null) world = FindObjectOfType<World>();
         if (worldEnvironment == null) worldEnvironment = FindObjectOfType<WorldEnvironment>();

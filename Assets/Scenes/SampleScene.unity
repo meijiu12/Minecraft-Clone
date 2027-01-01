@@ -9858,6 +9858,8 @@ GameObject:
   - component: {fileID: 1214146080}
   - component: {fileID: 1214146081}
   - component: {fileID: 1214146082}
+  - component: {fileID: 1214146084}
+  - component: {fileID: 1214146083}
   m_Layer: 0
   m_Name: World
   m_TagString: Untagged
@@ -9879,7 +9881,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   groundLevel: 60
   noiseAmplitude: 30
-  seed: 0
+  seed: 24519
   octave1Scale: 0.02
   octave1Weight: 0.6
   octave2Scale: 0.05
@@ -9986,6 +9988,32 @@ MonoBehaviour:
   normalizedTime: 0.25
   timeOfDay: day
   weather: clear
+--- !u!114 &1214146083
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1214146076}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b0769cb67fe9ce41a0626c219e9e582, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1214146084
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1214146076}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fce2bd33acfc164abbe7953897d8559, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  plazaCenterXZ: {x: 0, y: 8}
+  plazaHalfSize: 5
 --- !u!1 &1247409047
 GameObject:
   m_ObjectHideFlags: 0
@@ -15051,6 +15079,7 @@ GameObject:
   - component: {fileID: 1856993216}
   - component: {fileID: 1856993219}
   - component: {fileID: 1856993218}
+  - component: {fileID: 1856993220}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -15116,20 +15145,43 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   registeredItems:
-  - {fileID: 11400000, guid: 8b40d9d82f9c1f14aa80b457a926e34e, type: 2}
+  - {fileID: 11400000, guid: 4d8f71dd557799746bcc9a981fc4b98a, type: 2}
+  - {fileID: 11400000, guid: afd430a674ef1af40bf1fb2bb0091ebd, type: 2}
+  - {fileID: 11400000, guid: a1674300193759d4eaef9b33ac078bbc, type: 2}
+  - {fileID: 11400000, guid: 069474a653e972c42a1ff1775ac44d48, type: 2}
   - {fileID: 11400000, guid: c72f9f9f01d4b2542985498d951acbd8, type: 2}
-  - {fileID: 11400000, guid: 9d6281e9253eb57498ab175ed0af12e3, type: 2}
-  - {fileID: 11400000, guid: 995f4e8054d949e4988e4218acb84fbd, type: 2}
+  - {fileID: 11400000, guid: e02ba2a7ce6c6d045b2532f91fc089cd, type: 2}
+  - {fileID: 11400000, guid: 8b40d9d82f9c1f14aa80b457a926e34e, type: 2}
+  - {fileID: 11400000, guid: 6a1743cd561b4db47a804bf562ab021b, type: 2}
+  - {fileID: 11400000, guid: 1e81ed29b8858d04a9a1dcea056a4704, type: 2}
+  - {fileID: 11400000, guid: 5aae4e988ede6ae4b80a5db98b66798a, type: 2}
+  - {fileID: 11400000, guid: 79278d39d4b70c24cab48731d6f07039, type: 2}
   - {fileID: 11400000, guid: 66e58643ccca0024eb342d12dfb10b9a, type: 2}
+  - {fileID: 11400000, guid: 995f4e8054d949e4988e4218acb84fbd, type: 2}
+  - {fileID: 11400000, guid: 9361ca91c00e59c448edf320b3020b16, type: 2}
+  - {fileID: 11400000, guid: c657f98dc8e4cf54ba7e1b06d583f66a, type: 2}
   - {fileID: 11400000, guid: a299d2a1aa1f68c4c9b4f17af8b26643, type: 2}
   - {fileID: 11400000, guid: f8bcd66064432f142a426bb5226450f5, type: 2}
-  - {fileID: 11400000, guid: 9361ca91c00e59c448edf320b3020b16, type: 2}
-  - {fileID: 11400000, guid: 069474a653e972c42a1ff1775ac44d48, type: 2}
-  - {fileID: 11400000, guid: afd430a674ef1af40bf1fb2bb0091ebd, type: 2}
-  - {fileID: 11400000, guid: c657f98dc8e4cf54ba7e1b06d583f66a, type: 2}
-  - {fileID: 11400000, guid: c365596da007cba4b8b7024b33aa6827, type: 2}
+  - {fileID: 11400000, guid: d62671feb16df1e4fb33740f6020971f, type: 2}
+  - {fileID: 11400000, guid: 9d6281e9253eb57498ab175ed0af12e3, type: 2}
   - {fileID: 11400000, guid: 3dfbe02cf99ff9c45911e211ba171ac6, type: 2}
-  - {fileID: 11400000, guid: e02ba2a7ce6c6d045b2532f91fc089cd, type: 2}
+  - {fileID: 11400000, guid: cfcb2b83ec40683488d51ea80b0b793f, type: 2}
+  - {fileID: 11400000, guid: 39483aad39a8f9f46a4a7dffcd927ebc, type: 2}
+  - {fileID: 11400000, guid: 289a7f96a613e4941a21e5342e6f8890, type: 2}
+  - {fileID: 11400000, guid: c365596da007cba4b8b7024b33aa6827, type: 2}
+--- !u!114 &1856993220
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1856993215}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e95f89229801bc54bbf6005c008c0f1b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxInteractDistance: 6.5
 --- !u!1 &1864229758
 GameObject:
   m_ObjectHideFlags: 0
