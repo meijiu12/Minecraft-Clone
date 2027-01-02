@@ -20,11 +20,15 @@ public class BlockDefinition : ScriptableObject
     [Header("识别")]
     [Tooltip("对应 BlockType 枚举值（③ 存储升级 ushort 后可改为 int id，彻底告别改枚举）")]
     public BlockType type;
+    [Tooltip("双端统一标准内容 ID（与 Python configs/content_registry.json 严格一致，如 blk_oak_log）")]
+    public string contentId = "";
     public string displayName = "方块";
 
     [Header("物理 / 逻辑")]
     [Tooltip("是否阻挡玩家（碰撞）")]
     public bool isSolid = true;
+    [Tooltip("是否允许玩家破坏采集（基岩为 false）")]
+    public bool breakable = true;
     [Tooltip("半透明方块（玻璃、水），用于未来渲染排序")]
     public bool isTransparent;
     [Tooltip("放置时是否可被覆盖（草、水）")]

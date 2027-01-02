@@ -10,6 +10,7 @@ public class HUDPanel : UIPanel
 {
     protected override bool ShouldShow(GameManager.GameState state)
     {
-        return state != GameManager.GameState.MainMenu;
+        return state != GameManager.GameState.MainMenu
+            && state != GameManager.GameState.Dialogue;
     }
 }

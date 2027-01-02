@@ -13,8 +13,10 @@ MonoBehaviour:
   m_Name: Dirt
   m_EditorClassIdentifier: 
   type: 2
+  contentId: blk_dirt
   displayName: "\u6CE5\u571F"
   isSolid: 1
+  breakable: 1
   isTransparent: 0
   isReplaceable: 0
   dropItem: {fileID: 11400000, guid: c72f9f9f01d4b2542985498d951acbd8, type: 2}

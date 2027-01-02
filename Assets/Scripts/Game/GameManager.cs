@@ -5,7 +5,7 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
-    public enum GameState { MainMenu, Playing, Paused, Inventory }
+    public enum GameState { MainMenu, Playing, Paused, Inventory, Dialogue }
 
     [SerializeField] private GameState state = GameState.MainMenu;
     public GameState State => state;
@@ -41,6 +41,8 @@ public class GameManager : MonoBehaviour
                 PauseGame();            // 游戏里按 ESC → 暂停
             else if (State == GameState.Paused)
                 ResumeGame();           // 暂停时再按 ESC → 继续
+            else if (State == GameState.Dialogue)
+                CloseDialogue();        // NPC 对话界面按 ESC → 退出对话回到游戏
             // ★ Inventory / MainMenu 状态：ESC 不响应（物品栏必须用 E 关闭）
         }
     }
@@ -99,6 +101,36 @@ public class GameManager : MonoBehaviour
             // ★ 关闭前把光标物品放回物品栏
         if (Inventory.Instance != null)
             Inventory.Instance.ReturnCursorToInventory();
+
+        SetState(GameState.Playing);
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+
+        if (fpsController)    fpsController.SetMovementLocked(false);
+        if (mouseLook)        mouseLook.SetLookLocked(false);
+        if (blockInteraction) blockInteraction.enabled = true;
+    }
+
+    /// <summary>打开 NPC 多轮对话与动态任务面板（锁定移动与视角、解锁鼠标指针，世界保持运行）。</summary>
+    public void OpenDialogue()
+    {
+        if (State != GameState.Playing) return;
+
+        SetState(GameState.Dialogue);
+        Time.timeScale = 1f;
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        if (fpsController)    fpsController.SetMovementLocked(true);
+        if (mouseLook)        mouseLook.SetLookLocked(true);
+        if (blockInteraction) blockInteraction.enabled = false;
+    }
+
+    /// <summary>关闭 NPC 对话面板，恢复第一人称游戏操控与鼠标锁定。</summary>
+    public void CloseDialogue()
+    {
+        if (State != GameState.Dialogue) return;
 
         SetState(GameState.Playing);
         Time.timeScale = 1f;

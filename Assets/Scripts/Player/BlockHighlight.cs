@@ -103,10 +103,25 @@ public class BlockHighlight : MonoBehaviour
 
     private void Update()
     {
+        // 非游戏态或准星正聚焦于 NPC 时隐藏方块高亮线框，防止穿透 NPC 误高亮其身后建筑方块
+        bool blockedByState = GameManager.Instance != null
+            && GameManager.Instance.State != GameManager.GameState.Playing;
+        bool focusingNpc = NpcInteractionController.Instance != null
+            && NpcInteractionController.Instance.FocusedNpc != null;
+        if (blockedByState || focusingNpc)
+        {
+            if (wireframeObject != null && wireframeObject.activeSelf)
+            {
+                currentBlockPos = null;
+                wireframeObject.SetActive(false);
+            }
+            return;
+        }
+
         // 从屏幕中心发射射线
         Ray ray = new Ray(cam.transform.position, cam.transform.forward);
 
-        int layerMask = ~LayerMask.GetMask("Player");  // 忽略 Player 层
+        int layerMask = ~LayerMask.GetMask("Player", "NPC");  // 忽略 Player 与 NPC 层，避免对着 NPC 绘制方块线框
         if (Physics.Raycast(ray, out RaycastHit hit, maxDistance,layerMask))
         {
             // 从命中点沿法线方向稍微后退，得到方块内部坐标

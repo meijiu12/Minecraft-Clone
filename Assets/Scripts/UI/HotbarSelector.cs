@@ -21,6 +21,10 @@ public class HotbarSelector : MonoBehaviour
 
     private void Update()
     {
+        // 仅在 Playing 态响应数字键 1~9 与滚轮切换，防止在 NPC 对话框打字/滚动聊天记录时误切快捷栏
+        if (GameManager.Instance != null && GameManager.Instance.State != GameManager.GameState.Playing)
+            return;
+
         // 1) 数字键 1~9 直接跳到对应格（Alpha1+i：1→0, 2→1 ... 9→8）
         int num = InputManager.Instance.NumberKeyPressed(slots.Length);
         if (num >= 0) { Select(num); return; }

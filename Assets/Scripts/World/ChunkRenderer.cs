@@ -47,10 +47,12 @@ public class ChunkRenderer : MonoBehaviour
     }
 
     /// <summary>
-    /// 构建整个区块的 Mesh（同步版本，兼容旧代码）
+    /// 构建整个区块的 Mesh（同步版本，兼容旧代码）。
+    /// 调用前先终止该区块可能仍在运行的异步建网协程，防止新旧 Mesh 顶点缓冲竞争覆写。
     /// </summary>
     public void BuildMesh()
     {
+        StopAllCoroutines();
         BuildMeshInternal();
     }
 

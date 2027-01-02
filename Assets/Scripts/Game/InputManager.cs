@@ -15,6 +15,8 @@ public class InputManager : MonoBehaviour
     [SerializeField] private KeyCode inventoryKey   = KeyCode.E;
     [SerializeField] private KeyCode pauseKey       = KeyCode.Escape;
     [SerializeField] private KeyCode toggleGizmosKey = KeyCode.PageUp;
+    [SerializeField] private KeyCode interactKey    = KeyCode.F;
+    [SerializeField] private KeyCode ragSmokeTestKey = KeyCode.F9;
 
     private void Awake()
     {
@@ -45,6 +47,10 @@ public class InputManager : MonoBehaviour
     public bool InventoryPressed   => Input.GetKeyDown(inventoryKey);
     public bool PausePressed       => Input.GetKeyDown(pauseKey);
     public bool ToggleGizmosPressed => Input.GetKeyDown(toggleGizmosKey);
+    /// <summary>NPC 交互快捷键（默认 F 键，预留给第二周 NPC 对话系统）</summary>
+    public bool InteractPressed    => Input.GetKeyDown(interactKey);
+    /// <summary>RAG 联调热键（默认 F9，触发实时状态采集并请求 Python 服务端）</summary>
+    public bool RagSmokeTestPressed => Input.GetKeyDown(ragSmokeTestKey);
 
     // ===== 按键（电平触发：持续 true）=====
     public bool ForwardHeld        => Input.GetKey(forwardKey);
