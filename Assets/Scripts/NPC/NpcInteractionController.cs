@@ -95,12 +95,18 @@ public class NpcInteractionController : MonoBehaviour
         }
     }
 
-    /// <summary>执行与指定 NPC 的交互：广播事件并触发 Python RAG 服务端会话请求。</summary>
+    /// <summary>执行与指定 NPC 的交互：优先打开中文多轮对话与任务面板（Week 3），未装配面板时回退至联调冒烟器。</summary>
     public void TriggerInteract(NpcInteractable npc)
     {
         if (npc == null) return;
         Debug.Log($"[NpcInteractionController] 玩家与 {npc.DisplayName} ({npc.NpcId}) 发起 F 键交互！");
         OnNpcInteracted?.Invoke(npc);
+
+        if (NpcDialoguePanel.Instance != null)
+        {
+            NpcDialoguePanel.Instance.OpenForNpc(npc);
+            return;
+        }
 
         if (smokeTest == null)
         {
