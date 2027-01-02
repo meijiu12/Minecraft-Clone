@@ -249,11 +249,12 @@ public class FirstPersonController : MonoBehaviour
     {
         Bounds p = PlayerBounds;
         float footY = p.min.y - 0.05f;
+        const float eps = 0.005f;
 
-        int minX = Mathf.FloorToInt(p.min.x + skinWidth);
-        int maxX = Mathf.FloorToInt(p.max.x - skinWidth);
-        int minZ = Mathf.FloorToInt(p.min.z + skinWidth);
-        int maxZ = Mathf.FloorToInt(p.max.z - skinWidth);
+        int minX = Mathf.FloorToInt(p.min.x + eps);
+        int maxX = Mathf.FloorToInt(p.max.x - eps);
+        int minZ = Mathf.FloorToInt(p.min.z + eps);
+        int maxZ = Mathf.FloorToInt(p.max.z - eps);
 
         for (int x = minX; x <= maxX; x++)
         for (int z = minZ; z <= maxZ; z++)
@@ -264,19 +265,30 @@ public class FirstPersonController : MonoBehaviour
         return false;
     }
 
-    // ==================== 移动 + 碰撞解析 ====================
+    // ==================== 移动 + 碰撞解析（Minecraft 级分步轴分离 AABB + 防穿地兜底） ====================
 
     private void MoveWithCollision(Vector3 motion)
     {
-        MoveAxis(motion.x, Vector3.right);
-        MoveAxis(motion.z, Vector3.forward);
-        MoveAxis(motion.y, Vector3.up);
+        // 1. 子步拆分（每步 <= 0.35 格），无论 15 FPS 还是 1000 FPS、高空坠落或疾跑都不会穿透单层方块
+        float maxAxis = Mathf.Max(Mathf.Abs(motion.x), Mathf.Max(Mathf.Abs(motion.y), Mathf.Abs(motion.z)));
+        int steps = Mathf.Clamp(Mathf.CeilToInt(maxAxis / 0.35f), 1, 8);
+        Vector3 stepMotion = motion / steps;
+
+        for (int s = 0; s < steps; s++)
+        {
+            MoveAxis(stepMotion.x, Vector3.right);
+            MoveAxis(stepMotion.z, Vector3.forward);
+            MoveAxis(stepMotion.y, Vector3.up);
+        }
+
+        // 2. 终极防嵌地自救：若因方块生成/瞬移等极端场景导致玩家包围盒内部嵌入实体方块，平滑抬升至上方空位
+        RescueIfEmbedded();
     }
 
-    /// <summary>沿单轴移动，若撞到方块则贴回表面（移动 → 检测 → 贴回）</summary>
+    /// <summary>沿单轴移动，若撞到方块则按移动方向精确贴回对应表面。</summary>
     private void MoveAxis(float amount, Vector3 axis)
     {
-        if (Mathf.Approximately(amount, 0f)) return;
+        if (Mathf.Abs(amount) < 1e-6f) return;
 
         transform.position += axis * amount;
 
@@ -288,20 +300,40 @@ public class FirstPersonController : MonoBehaviour
         }
     }
 
-    /// <summary>遍历玩家 AABB 覆盖的方块，撞到就沿当前移动轴贴回表面；返回 true 表示发生了贴回</summary>
+    /// <summary>
+    /// 轴分离精确 AABB 碰撞解析：
+    /// 关键修复——严禁对 Y 轴前导面使用 -skinWidth 下探，否则高帧率(>200FPS)起跳首帧
+    /// motion.y &lt; skinWidth 时会把脚下地面误判为“头顶天花板”而把玩家推入地下！
+    /// 仅对正交轴向内缩进极小容差 eps=0.001，前导面按精确包围盒与 moveAmount 符号贴回。
+    /// </summary>
     private bool TryResolveOnAxis(Vector3 axis, float moveAmount)
     {
+        const float eps = 0.001f;
+        const float snapGap = 0.0002f;
+
         Bounds p = PlayerBounds;
-        int minX = Mathf.FloorToInt(p.min.x + 0.001f);
-        int maxX = Mathf.FloorToInt(p.max.x - 0.001f);
-        // Y 轴向下探（覆盖脚下方块，稳定落地）
-        // X/Z 轴向上缩进（避免把脚下的方块误当水平碰撞）
-        int minY = axis.y != 0f
-            ? Mathf.FloorToInt(p.min.y - skinWidth)
-            : Mathf.FloorToInt(p.min.y + skinWidth);
-        int maxY = Mathf.FloorToInt(p.max.y - 0.001f);
-        int minZ = Mathf.FloorToInt(p.min.z + 0.001f);
-        int maxZ = Mathf.FloorToInt(p.max.z - 0.001f);
+        Vector3 half = Vector3.Scale(boxCollider.size, transform.lossyScale) * 0.5f;
+
+        int minX = axis.x < 0f || (axis.x != 0f && moveAmount < 0f)
+            ? Mathf.FloorToInt(p.min.x)
+            : Mathf.FloorToInt(p.min.x + eps);
+        int maxX = (axis.x != 0f && moveAmount > 0f)
+            ? Mathf.FloorToInt(p.max.x)
+            : Mathf.FloorToInt(p.max.x - eps);
+
+        int minY = (axis.y != 0f && moveAmount < 0f)
+            ? Mathf.FloorToInt(p.min.y)
+            : Mathf.FloorToInt(p.min.y + eps);
+        int maxY = (axis.y != 0f && moveAmount > 0f)
+            ? Mathf.FloorToInt(p.max.y)
+            : Mathf.FloorToInt(p.max.y - eps);
+
+        int minZ = (axis.z != 0f && moveAmount < 0f)
+            ? Mathf.FloorToInt(p.min.z)
+            : Mathf.FloorToInt(p.min.z + eps);
+        int maxZ = (axis.z != 0f && moveAmount > 0f)
+            ? Mathf.FloorToInt(p.max.z)
+            : Mathf.FloorToInt(p.max.z - eps);
 
         for (int x = minX; x <= maxX; x++)
         for (int y = minY; y <= maxY; y++)
@@ -311,45 +343,84 @@ public class FirstPersonController : MonoBehaviour
 
             if (axis.x != 0f)
             {
-                // X 轴：比较玩家中心与方块中心，贴到左面或右面
-                float halfX = boxCollider.size.x * 0.5f;
-                transform.position = new Vector3(
-                    transform.position.x < x + 0.5f ? x - halfX : x + 1f + halfX,
-                    transform.position.y,
-                    transform.position.z);
+                float targetX = moveAmount > 0f
+                    ? x - (boxCollider.center.x + half.x) - snapGap
+                    : (x + 1f) - (boxCollider.center.x - half.x) + snapGap;
+                transform.position = new Vector3(targetX, transform.position.y, transform.position.z);
+                horizontalVelocity.x = 0f;
             }
             else if (axis.z != 0f)
             {
-                float halfZ = boxCollider.size.z * 0.5f;
-                transform.position = new Vector3(
-                    transform.position.x,
-                    transform.position.y,
-                    transform.position.z < z + 0.5f ? z - halfZ : z + 1f + halfZ);
+                float targetZ = moveAmount > 0f
+                    ? z - (boxCollider.center.z + half.z) - snapGap
+                    : (z + 1f) - (boxCollider.center.z - half.z) + snapGap;
+                transform.position = new Vector3(transform.position.x, transform.position.y, targetZ);
+                horizontalVelocity.z = 0f;
             }
-            else // Y 轴：按移动方向确定顶头还是落地，彻底杜绝下落穿地
+            else // Y 轴
             {
                 if (moveAmount > 0f)
                 {
-                    // 向上跳跃顶头 → 头顶贴方块底面
-                    transform.position = new Vector3(
-                        transform.position.x,
-                        y - boxCollider.size.y,
-                        transform.position.z);
-                    velocity.y = 0f;
+                    // 向上跳跃顶到上方天花板 → 头顶紧贴方块底面 y
+                    float targetY = y - (boxCollider.center.y + half.y) - snapGap;
+                    transform.position = new Vector3(transform.position.x, targetY, transform.position.z);
+                    if (velocity.y > 0f) velocity.y = 0f;
                 }
                 else
                 {
-                    // 向下坠落着地 → 脚底贴方块顶面
-                    transform.position = new Vector3(
-                        transform.position.x,
-                        y + 1f,
-                        transform.position.z);
+                    // 向下坠落踩到地面 → 脚底紧贴方块顶面 y+1
+                    float targetY = (y + 1f) - (boxCollider.center.y - half.y);
+                    transform.position = new Vector3(transform.position.x, targetY, transform.position.z);
                     if (velocity.y < 0f) velocity.y = 0f;
                 }
             }
 
-            return true;   // 发生了贴回，需要重新遍历
+            return true;
         }
         return false;
+    }
+
+    /// <summary>检测玩家核心碰撞盒是否陷入实心方块；若嵌入则向上寻找最近两格净空并平稳脱困。</summary>
+    private void RescueIfEmbedded()
+    {
+        if (world == null) return;
+        const float coreShrink = 0.08f;
+        Bounds p = PlayerBounds;
+
+        int minX = Mathf.FloorToInt(p.min.x + coreShrink);
+        int maxX = Mathf.FloorToInt(p.max.x - coreShrink);
+        int minY = Mathf.FloorToInt(p.min.y + coreShrink);
+        int maxY = Mathf.FloorToInt(p.max.y - coreShrink);
+        int minZ = Mathf.FloorToInt(p.min.z + coreShrink);
+        int maxZ = Mathf.FloorToInt(p.max.z - coreShrink);
+
+        bool embedded = false;
+        for (int x = minX; x <= maxX && !embedded; x++)
+        for (int y = minY; y <= maxY && !embedded; y++)
+        for (int z = minZ; z <= maxZ && !embedded; z++)
+        {
+            if (IsSolidAt(x, y, z)) embedded = true;
+        }
+        if (!embedded) return;
+
+        int startY = Mathf.Clamp(Mathf.FloorToInt(p.min.y) + 1, 1, Chunk.Height - 4);
+        for (int tryY = startY; tryY < Chunk.Height - 2; tryY++)
+        {
+            bool clear = true;
+            for (int x = minX; x <= maxX && clear; x++)
+            for (int z = minZ; z <= maxZ && clear; z++)
+            {
+                if (IsSolidAt(x, tryY, z) || IsSolidAt(x, tryY + 1, z))
+                    clear = false;
+            }
+            if (clear)
+            {
+                Vector3 half = Vector3.Scale(boxCollider.size, transform.lossyScale) * 0.5f;
+                float safeY = tryY - (boxCollider.center.y - half.y);
+                transform.position = new Vector3(transform.position.x, safeY, transform.position.z);
+                if (velocity.y < 0f) velocity.y = 0f;
+                return;
+            }
+        }
     }
 }
