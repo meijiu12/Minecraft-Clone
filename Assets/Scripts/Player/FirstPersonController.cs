@@ -100,9 +100,8 @@ public class FirstPersonController : MonoBehaviour
     {
         // ==================== 飞行状态判断 ====================
         isGrounded = CheckGrounded();
-        // ★ 双击空格：切换飞行
-
-        if (InputManager.Instance.JumpPressed)
+        // ★ 仅在未锁移动（Playing 态）时响应空格跳跃与双击飞行，避免在对话输入框打空格导致角色乱跳起飞
+        if (!movementLocked && InputManager.Instance.JumpPressed)
         {
             float now = Time.time;
             if (now - lastJumpPressTime <= doubleTapWindow)
@@ -120,10 +119,10 @@ public class FirstPersonController : MonoBehaviour
             ExitFly();
 
         // ==================== 疾跑状态判断 ====================
-        bool wPressed = InputManager.Instance.ForwardHeld;
+        bool wPressed = !movementLocked && InputManager.Instance.ForwardHeld;
         if (wPressed && InputManager.Instance.SprintPressed)
             isSprinting = true;
-        if (InputManager.Instance.ForwardReleased)
+        if (movementLocked || InputManager.Instance.ForwardReleased)
             isSprinting = false;
 
         // ==================== 地面垂直速度 ====================
@@ -196,16 +195,19 @@ public class FirstPersonController : MonoBehaviour
         // ==================== 垂直速度：飞行 vs 普通 ====================
         if (isFlying)
         {
-            // 飞行：无重力，垂直速度由空格/Ctrl 控制
+            // 飞行：无重力，锁定时悬停，未锁定时由空格/Ctrl 控制
             float flyInput = 0f;
-            if (InputManager.Instance.JumpHeld) flyInput += 1f;     // 空格 = 上升
-            if (InputManager.Instance.CrouchHeld) flyInput -= 1f;   // Ctrl = 下降
+            if (!movementLocked)
+            {
+                if (InputManager.Instance.JumpHeld) flyInput += 1f;     // 空格 = 上升
+                if (InputManager.Instance.CrouchHeld) flyInput -= 1f;   // Ctrl = 下降
+            }
             velocity.y = flyInput * flyVerticalSpeed;               // 不按 = 悬停
         }
         else
         {
-            // 普通：跳跃 + 重力
-            if (InputManager.Instance.JumpPressed && isGrounded)
+            // 普通：跳跃（仅未锁移动时生效）+ 重力（锁定时重力照常保证平稳落地）
+            if (!movementLocked && InputManager.Instance.JumpPressed && isGrounded)
                 velocity.y = Mathf.Sqrt(jumpHeight * -2f * gravity);
             velocity.y += gravity * dt;
         }

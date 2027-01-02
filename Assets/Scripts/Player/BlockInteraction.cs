@@ -38,6 +38,10 @@ public class BlockInteraction : MonoBehaviour
         if (Cursor.lockState != CursorLockMode.Locked)
             return;
 
+        // 准星正聚焦于村庄 NPC 时屏蔽方块挖掘/放置，防止误拆 NPC 身后亭台方块
+        if (NpcInteractionController.Instance != null && NpcInteractionController.Instance.FocusedNpc != null)
+            return;
+
         // 从屏幕中心发射射线
         Ray ray = new Ray(cam.transform.position, cam.transform.forward);
 

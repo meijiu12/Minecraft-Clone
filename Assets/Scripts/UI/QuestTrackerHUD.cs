@@ -54,8 +54,10 @@ public class QuestTrackerHUD : MonoBehaviour
         RefreshDisplay();
     }
 
-    private void OnDisable()
+    private void OnDestroy()
     {
+        // 在 OnDestroy（而非 OnDisable）才退订，确保在 Dialogue 态隐藏 HUD 期间完成的任务
+        // 依然能捕获绿色领奖 Toast 并在回到 Playing 态瞬间完整呈现给玩家
         UnsubscribeSources();
     }
 

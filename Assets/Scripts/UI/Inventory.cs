@@ -14,7 +14,7 @@ public class Inventory : MonoBehaviour
     /// <summary>光标物品（鼠标上拿着的物品），独立于 36 格之外</summary>
     public ItemStack cursorStack = new ItemStack(null, 0);
     private ItemStack[] items;
-    public int selectedHotbarIndex = 0;
+    public int selectedHotbarIndex = HotbarStartIndex;
 
     /// <summary>数据变化时广播，UI 监听刷新</summary>
     public event Action OnInventoryChanged;

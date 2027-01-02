@@ -197,10 +197,12 @@ public class QuestManager : MonoBehaviour
             ConsumeItemFromInventory(target.payload.target_id, target.RequiredCount);
         }
 
-        // 2. 发放结构化物品奖励（通过 GameContentRegistry O(1) 解析客户端 24/24 注册资产）
+        // 2. 发放结构化物品奖励（背包满格时将溢出奖励自动掉落至玩家身前，杜绝静默吞奖励）
         var grantedParts = new List<string>();
+        bool anyDropped = false;
         if (target.payload.rewards != null && Inventory.Instance != null && GameContentRegistry.Instance != null)
         {
+            ResolveDependencies();
             foreach (QuestRewardEntryDTO reward in target.payload.rewards)
             {
                 if (reward == null || reward.count <= 0) continue;
@@ -210,10 +212,21 @@ public class QuestManager : MonoBehaviour
                     int overflow = Inventory.Instance.AddItem(new ItemStack(itemDef, reward.count));
                     int added = reward.count - overflow;
                     string label = string.IsNullOrEmpty(reward.item_name) ? itemDef.itemName : reward.item_name;
-                    grantedParts.Add($"{label}×{added}");
+                    if (overflow > 0)
+                    {
+                        SpawnOverflowRewardDrop(itemDef, overflow);
+                        anyDropped = true;
+                        grantedParts.Add(added > 0 ? $"{label}×{added}(+{overflow}掉脚边)" : $"{label}×{overflow}(已掉脚边)");
+                    }
+                    else
+                    {
+                        grantedParts.Add($"{label}×{added}");
+                    }
                 }
             }
         }
+        if (anyDropped)
+            Debug.Log("[QuestManager] 背包已满，溢出任务奖励已作为 3D 掉落物生成在玩家身前。");
 
         // 3. 发放经验值并触发自动升级与技能解锁
         int expGain = Mathf.Max(0, target.payload.reward_exp);
@@ -447,6 +460,20 @@ public class QuestManager : MonoBehaviour
     }
 
     // ==================== 背包汇总、消耗与 L1 同步工具 ====================
+
+    /// <summary>背包满格时将溢出任务奖励生成 3D 掉落物于玩家身前安全位置，防止奖励丢失。</summary>
+    private void SpawnOverflowRewardDrop(ItemDefinition itemDef, int count)
+    {
+        if (itemDef == null || count <= 0) return;
+        Vector3 dropPos = playerTransform != null
+            ? playerTransform.position + playerTransform.forward * 1.4f + Vector3.up * 0.6f
+            : new Vector3(0.5f, 60f, 5.5f);
+
+        GameObject go = new GameObject($"QuestRewardDrop_{itemDef.contentId}");
+        go.transform.position = dropPos;
+        ItemEntity entity = go.AddComponent<ItemEntity>();
+        entity.Initialize(itemDef, count);
+    }
 
     /// <summary>统计 36 格背包中指定标准 contentId 物品的持有总数。</summary>
     public int CountItemInInventory(string contentId)

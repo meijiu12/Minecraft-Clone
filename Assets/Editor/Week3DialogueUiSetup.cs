@@ -192,7 +192,7 @@ public static class Week3DialogueUiSetup
 
         TMP_Text sessionMeta = CreateTmpText("SessionMetaText", topBar.transform, cnFont, 15f, TextSecondary, TextAlignmentOptions.MidlineRight, false);
         sessionMeta.text = "新会话就绪";
-        SetLayoutElement(sessionMeta.gameObject, minW: 250f, prefW: 290f);
+        SetLayoutElement(sessionMeta.gameObject, minW: 310f, prefW: 350f);
 
         var (btnNewSession, _) = CreateButton("NewSessionButton", topBar.transform, "新会话", SecondaryBtnColor, cnFont, 16f, TextPrimary);
         SetLayoutElement(btnNewSession.gameObject, minW: 96f, prefW: 96f);

@@ -66,6 +66,14 @@ public static class QuestValidator
         "gather", "place", "explore", "deliver"
     };
 
+    /// <summary>体素世界实际可挖掘采集的自然方块与直出矿材白名单（严禁对工具/徽章等合成品派发 gather 任务）。</summary>
+    private static readonly HashSet<string> GatherableWorldResourceIds = new HashSet<string>
+    {
+        "blk_grass", "blk_dirt", "blk_stone", "blk_oak_log", "blk_leaves",
+        "blk_sand", "blk_sandstone", "blk_oak_planks", "blk_cobblestone",
+        "blk_coal_ore", "blk_iron_ore", "item_coal", "item_raw_iron"
+    };
+
     /// <summary>关键高阶矿石/物品的最低推荐等级与工具阶位静态基线（无场景实例时亦可独立校验）。</summary>
     private static readonly Dictionary<string, (int minLevel, int toolTier)> StaticItemRequirements =
         new Dictionary<string, (int, int)>
@@ -245,6 +253,12 @@ public static class QuestValidator
                 AddFailure(result, "item", "RULE_ILLEGAL_TARGET_ITEM",
                     $"目标物品「{quest.target_id}」不在双端 24 项注册表白名单中（疑似大模型幻觉造词）。",
                     "target_id 必须严格从统一内容注册表 24 项已实装物品/方块 ID 中选取。");
+            }
+            else if (quest.objective_type == "gather" && !GatherableWorldResourceIds.Contains(quest.target_id))
+            {
+                AddFailure(result, "item", "RULE_NON_GATHERABLE_TARGET",
+                    $"采集任务（gather）目标「{quest.target_id}」属于工具或非野外可挖掘物品，玩家无法通过挖矿采集直接完成。",
+                    "gather 类任务目标仅允许选用可挖掘方块或直出矿材（如 blk_oak_log/blk_stone/blk_dirt/blk_sand/blk_coal_ore/item_coal），工具仅作为奖励发放。");
             }
             else if (quest.objective_type == "place" && registry != null)
             {

@@ -40,6 +40,8 @@ public class RagServiceMockSmokeTest : MonoBehaviour
 
     private void Update()
     {
+        if (GameManager.Instance != null && GameManager.Instance.State != GameManager.GameState.Playing)
+            return;
         if (InputManager.Instance != null && InputManager.Instance.RagSmokeTestPressed)
         {
             TriggerSmokeTest();

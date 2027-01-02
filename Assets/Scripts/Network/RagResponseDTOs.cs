@@ -130,6 +130,16 @@ public class TimingBreakdownDTO
     public float total_ms;
 }
 
+/// <summary>Python GET /api/v1/health 轻量探测响应模型（供 UI 顶栏展示后端在线与模型状态）。</summary>
+[Serializable]
+public class HealthProbeDTO
+{
+    public string status = "";
+    public string llm_provider = "";
+    public string llm_model = "";
+    public int kb_entry_count = 0;
+}
+
 /// <summary>Python POST /api/v1/chat_quest 标准响应顶层模型。</summary>
 [Serializable]
 public class ChatQuestResponseDTO

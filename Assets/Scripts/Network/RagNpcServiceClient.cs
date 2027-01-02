@@ -75,6 +75,12 @@ public class RagNpcServiceClient : MonoBehaviour
     /// <summary>当前是否有进行中的网络对话请求。</summary>
     public bool IsBusy => isBusy;
 
+    /// <summary>最近一次后端健康探测是否在线。</summary>
+    public bool IsBackendOnline { get; private set; }
+
+    /// <summary>最近一次探测到的后端模型提供方标签（deepseek / mock / offline）。</summary>
+    public string BackendProviderLabel { get; private set; } = "未检测";
+
     /// <summary>最近一次完成的对话/任务闭环结果（供调试与自动化测试读取）。</summary>
     public RagTurnOutcome LastOutcome { get; private set; }
 
@@ -128,6 +134,46 @@ public class RagNpcServiceClient : MonoBehaviour
         string key = string.IsNullOrEmpty(npcId) ? "npc_chief" : npcId;
         npcSessionIds[key] = $"sess_unity_{key}_{Guid.NewGuid().ToString("N").Substring(0, 8)}";
         npcLocalTurnCounters[key] = 0;
+    }
+
+    /// <summary>异步非阻塞探测 Python RAG 后端健康状态（GET /api/v1/health，1 秒超时），供 UI 顶栏直观显示。</summary>
+    public void ProbeBackendHealth(Action<bool, string> onResult = null)
+    {
+        StartCoroutine(ProbeHealthCoroutine(onResult));
+    }
+
+    /// <summary>健康检查协程：自动由 chatQuestUrl 推导 /api/v1/health 地址并发起轻量探测。</summary>
+    private IEnumerator ProbeHealthCoroutine(Action<bool, string> onResult)
+    {
+        string healthUrl = chatQuestUrl.Replace("/chat_quest", "/health");
+        using (UnityWebRequest req = UnityWebRequest.Get(healthUrl))
+        {
+            req.timeout = 1;
+            yield return req.SendWebRequest();
+
+            if (req.result == UnityWebRequest.Result.Success && req.downloadHandler != null)
+            {
+                try
+                {
+                    HealthProbeDTO dto = JsonUtility.FromJson<HealthProbeDTO>(req.downloadHandler.text);
+                    IsBackendOnline = dto != null && dto.status == "ok";
+                    BackendProviderLabel = (dto != null && !string.IsNullOrEmpty(dto.llm_provider))
+                        ? dto.llm_provider
+                        : "online";
+                }
+                catch
+                {
+                    IsBackendOnline = true;
+                    BackendProviderLabel = "online";
+                }
+            }
+            else
+            {
+                IsBackendOnline = false;
+                BackendProviderLabel = "offline";
+            }
+        }
+        onResult?.Invoke(IsBackendOnline, BackendProviderLabel);
     }
 
     /// <summary>
@@ -441,7 +487,7 @@ public class RagNpcServiceClient : MonoBehaviour
             $"降级耗时={fb.fallbackCostMs:F3}ms (<=200ms) | 降级任务校验通过={(fb.validation != null && fb.validation.IsPassed)}");
     }
 
-    /// <summary>收尾计时、缓存最近结果并通知调用方回调。</summary>
+    /// <summary>收尾计时、同步在线状态标签、缓存最近结果并通知调用方回调。</summary>
     private void FinishOutcome(
         RagTurnOutcome outcome,
         Stopwatch totalSw,
@@ -449,6 +495,16 @@ public class RagNpcServiceClient : MonoBehaviour
     {
         totalSw.Stop();
         outcome.totalMs = (float)Math.Round(totalSw.Elapsed.TotalMilliseconds, 2);
+        if (!outcome.usedFallback)
+        {
+            IsBackendOnline = true;
+            BackendProviderLabel = string.IsNullOrEmpty(outcome.llmProvider) ? "online" : outcome.llmProvider;
+        }
+        else if (outcome.fallbackReason != null && outcome.fallbackReason.Contains("Cannot connect"))
+        {
+            IsBackendOnline = false;
+            BackendProviderLabel = "offline";
+        }
         LastOutcome = outcome;
         isBusy = false;
         onCompleted?.Invoke(outcome);

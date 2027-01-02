@@ -59,36 +59,36 @@ public static class QuestFallbackGenerator
     };
 
     /// <summary>
-    /// 按群系与成长阶段预置的本地白名单模板池（全部引用 24/24 注册表合法资产，零幻觉风险）。
+    /// 按群系与成长阶段预置的本地白名单模板池（全部引用野外真实可采集/可搭建/可交付/可勘测目标，绝不卡死玩家）。
     /// </summary>
     private static readonly FallbackTemplate[] TemplatePool = new FallbackTemplate[]
     {
         // —— 翠绿平原（bio_plains）——
-        new FallbackTemplate { objectiveType = "gather",  targetId = "blk_oak_log",     targetName = "橡木原木", baseCount = 4, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "木材筹备委托", actionVerb = "采集" },
-        new FallbackTemplate { objectiveType = "place",   targetId = "blk_oak_planks",  targetName = "橡木木板", baseCount = 4, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "营地修缮委托", actionVerb = "搭建" },
-        new FallbackTemplate { objectiveType = "gather",  targetId = "blk_dirt",        targetName = "泥土",     baseCount = 6, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "地基填土委托", actionVerb = "采集" },
-        new FallbackTemplate { objectiveType = "deliver", targetId = "blk_oak_planks",  targetName = "橡木木板", baseCount = 4, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "木料补给交付", actionVerb = "交付" },
+        new FallbackTemplate { objectiveType = "gather",  targetId = "blk_oak_log",   targetName = "橡木原木", baseCount = 4, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "木材筹备委托", actionVerb = "采集" },
+        new FallbackTemplate { objectiveType = "gather",  targetId = "blk_dirt",      targetName = "泥土",     baseCount = 6, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "地基填土委托", actionVerb = "采集" },
+        new FallbackTemplate { objectiveType = "place",   targetId = "blk_dirt",      targetName = "泥土",     baseCount = 4, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "营地整地修筑", actionVerb = "搭建" },
+        new FallbackTemplate { objectiveType = "deliver", targetId = "blk_oak_log",   targetName = "橡木原木", baseCount = 4, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "木料补给交付", actionVerb = "交付" },
 
         // —— 橡木森林（bio_forest）——
-        new FallbackTemplate { objectiveType = "gather",  targetId = "blk_oak_log",     targetName = "橡木原木", baseCount = 6, biomeId = "bio_forest",      minLevel = 1, requiredToolTier = 0, titleSuffix = "林地伐木委托", actionVerb = "采集" },
-        new FallbackTemplate { objectiveType = "deliver", targetId = "item_stick",      targetName = "木棍",     baseCount = 4, biomeId = "bio_forest",      minLevel = 1, requiredToolTier = 0, titleSuffix = "木柄耗材交付", actionVerb = "交付" },
-        new FallbackTemplate { objectiveType = "explore", targetId = "bio_forest",      targetName = "橡木森林", baseCount = 1, biomeId = "bio_forest",      minLevel = 1, requiredToolTier = 0, titleSuffix = "林地生态勘测", actionVerb = "勘测" },
+        new FallbackTemplate { objectiveType = "gather",  targetId = "blk_oak_log",   targetName = "橡木原木", baseCount = 6, biomeId = "bio_forest",      minLevel = 1, requiredToolTier = 0, titleSuffix = "林地伐木委托", actionVerb = "采集" },
+        new FallbackTemplate { objectiveType = "deliver", targetId = "blk_oak_log",   targetName = "橡木原木", baseCount = 4, biomeId = "bio_forest",      minLevel = 1, requiredToolTier = 0, titleSuffix = "原木物资交付", actionVerb = "交付" },
+        new FallbackTemplate { objectiveType = "explore", targetId = "bio_forest",    targetName = "橡木森林", baseCount = 1, biomeId = "bio_forest",      minLevel = 1, requiredToolTier = 0, titleSuffix = "林地生态勘测", actionVerb = "勘测" },
 
         // —— 裸岩山地（bio_rocky_hills）——
-        new FallbackTemplate { objectiveType = "gather",  targetId = "blk_coal_ore",    targetName = "煤矿石",   baseCount = 4, biomeId = "bio_rocky_hills", minLevel = 2, requiredToolTier = 1, titleSuffix = "山地浅煤开采", actionVerb = "采集" },
-        new FallbackTemplate { objectiveType = "gather",  targetId = "blk_stone",       targetName = "石头",     baseCount = 6, biomeId = "bio_rocky_hills", minLevel = 1, requiredToolTier = 0, titleSuffix = "山岩碎石采掘", actionVerb = "采集" },
-        new FallbackTemplate { objectiveType = "place",   targetId = "blk_cobblestone", targetName = "圆石",     baseCount = 4, biomeId = "bio_rocky_hills", minLevel = 1, requiredToolTier = 0, titleSuffix = "山道哨台垒筑", actionVerb = "搭建" },
+        new FallbackTemplate { objectiveType = "gather",  targetId = "blk_coal_ore",  targetName = "煤矿石",   baseCount = 4, biomeId = "bio_rocky_hills", minLevel = 2, requiredToolTier = 1, titleSuffix = "山地浅煤开采", actionVerb = "采集" },
+        new FallbackTemplate { objectiveType = "gather",  targetId = "blk_stone",     targetName = "石头",     baseCount = 6, biomeId = "bio_rocky_hills", minLevel = 1, requiredToolTier = 0, titleSuffix = "山岩碎石采掘", actionVerb = "采集" },
+        new FallbackTemplate { objectiveType = "place",   targetId = "blk_stone",     targetName = "石头",     baseCount = 4, biomeId = "bio_rocky_hills", minLevel = 1, requiredToolTier = 0, titleSuffix = "山道石台垒筑", actionVerb = "搭建" },
         new FallbackTemplate { objectiveType = "explore", targetId = "bio_rocky_hills", targetName = "裸岩山地", baseCount = 1, biomeId = "bio_rocky_hills", minLevel = 2, requiredToolTier = 0, titleSuffix = "矿脉地貌勘测", actionVerb = "勘测" },
 
         // —— 荒漠沙地（bio_sandy_arid）——
-        new FallbackTemplate { objectiveType = "gather",  targetId = "blk_sand",        targetName = "沙子",     baseCount = 6, biomeId = "bio_sandy_arid",  minLevel = 1, requiredToolTier = 0, titleSuffix = "沙丘细沙采集", actionVerb = "采集" },
-        new FallbackTemplate { objectiveType = "place",   targetId = "blk_sandstone",   targetName = "砂岩",     baseCount = 4, biomeId = "bio_sandy_arid",  minLevel = 1, requiredToolTier = 0, titleSuffix = "沙地界标修建", actionVerb = "搭建" },
-        new FallbackTemplate { objectiveType = "explore", targetId = "bio_sandy_arid",  targetName = "荒漠沙地", baseCount = 1, biomeId = "bio_sandy_arid",  minLevel = 1, requiredToolTier = 0, titleSuffix = "荒漠沙丘勘测", actionVerb = "勘测" },
+        new FallbackTemplate { objectiveType = "gather",  targetId = "blk_sand",      targetName = "沙子",     baseCount = 6, biomeId = "bio_sandy_arid",  minLevel = 1, requiredToolTier = 0, titleSuffix = "沙丘细沙采集", actionVerb = "采集" },
+        new FallbackTemplate { objectiveType = "place",   targetId = "blk_sand",      targetName = "沙子",     baseCount = 4, biomeId = "bio_sandy_arid",  minLevel = 1, requiredToolTier = 0, titleSuffix = "沙地界标修建", actionVerb = "搭建" },
+        new FallbackTemplate { objectiveType = "explore", targetId = "bio_sandy_arid", targetName = "荒漠沙地", baseCount = 1, biomeId = "bio_sandy_arid", minLevel = 1, requiredToolTier = 0, titleSuffix = "荒漠沙丘勘测", actionVerb = "勘测" },
 
         // —— 终极兜底（跨群系安全探索与通用建造，确保任何极端背包/活跃任务状态下均有合法解）——
-        new FallbackTemplate { objectiveType = "explore", targetId = "bio_plains",      targetName = "翠绿平原", baseCount = 1, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "营地周边巡查", actionVerb = "勘测" },
-        new FallbackTemplate { objectiveType = "place",   targetId = "blk_dirt",        targetName = "泥土",     baseCount = 3, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "应急路基修补", actionVerb = "搭建" },
-        new FallbackTemplate { objectiveType = "deliver", targetId = "blk_cobblestone", targetName = "圆石",     baseCount = 3, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "工坊石料补充", actionVerb = "交付" },
+        new FallbackTemplate { objectiveType = "explore", targetId = "bio_plains",    targetName = "翠绿平原", baseCount = 1, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "营地周边巡查", actionVerb = "勘测" },
+        new FallbackTemplate { objectiveType = "place",   targetId = "blk_oak_log",   targetName = "橡木原木", baseCount = 3, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "村口木桩加固", actionVerb = "搭建" },
+        new FallbackTemplate { objectiveType = "deliver", targetId = "blk_stone",     targetName = "石头",     baseCount = 4, biomeId = "bio_plains",      minLevel = 1, requiredToolTier = 0, titleSuffix = "工坊石料补充", actionVerb = "交付" },
     };
 
     /// <summary>

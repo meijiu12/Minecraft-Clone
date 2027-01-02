@@ -165,6 +165,12 @@ public class NpcDialoguePanel : UIPanel
 
         EnsureNpcGreetingLine();
         RefreshAllViews();
+
+        // 打开面板时异步轻探测后端在线状态，便于玩家直观辨别当前为云端 DeepSeek 还是本地 L4 离线降级
+        if (RagNpcServiceClient.Instance != null)
+        {
+            RagNpcServiceClient.Instance.ProbeBackendHealth((_, __) => RefreshHeaderView());
+        }
     }
 
     /// <summary>关闭对话面板并返回第一人称游戏状态。</summary>
@@ -328,6 +334,12 @@ public class NpcDialoguePanel : UIPanel
         lastOutcomeByNpc.Remove(currentNpcId);
         EnsureNpcGreetingLine();
         RefreshAllViews();
+
+        // 打开面板时异步轻探测后端在线状态，便于玩家直观辨别当前为云端 DeepSeek 还是本地 L4 离线降级
+        if (RagNpcServiceClient.Instance != null)
+        {
+            RagNpcServiceClient.Instance.ProbeBackendHealth((_, __) => RefreshHeaderView());
+        }
     }
 
     /// <summary>绑定全部按钮点击与输入框回车提交事件（幂等，在 Awake 执行一次）。</summary>
@@ -421,21 +433,36 @@ public class NpcDialoguePanel : UIPanel
 
         if (sessionMetaText != null)
         {
+            string connBadge = "";
+            if (RagNpcServiceClient.Instance != null)
+            {
+                string prov = RagNpcServiceClient.Instance.BackendProviderLabel;
+                if (RagNpcServiceClient.Instance.IsBackendOnline)
+                {
+                    string cnProv = prov == "deepseek" ? "DeepSeek云端" : (prov == "mock" ? "Mock联调" : "RAG在线");
+                    connBadge = $"<color=#4ADE80>[在线·{cnProv}]</color>  ";
+                }
+                else if (prov == "offline")
+                {
+                    connBadge = "<color=#FBBF24>[离线·L4降级]</color>  ";
+                }
+            }
+
             if (lastOutcomeByNpc.TryGetValue(currentNpcId, out RagTurnOutcome outcome) && outcome != null)
             {
                 string src = outcome.usedFallback
-                    ? $"本地模板降级 ({outcome.fallbackCostMs:F1}ms)"
-                    : $"{outcome.llmProvider} ({outcome.totalMs:F0}ms)";
-                sessionMetaText.text = $"第 <b>{outcome.turnIndex}</b> 轮对话  |  {src}";
+                    ? $"降级 {outcome.fallbackCostMs:F1}ms"
+                    : $"{outcome.totalMs:F0}ms";
+                sessionMetaText.text = $"{connBadge}第<b>{outcome.turnIndex}</b>轮 · {src}";
             }
             else
             {
-                sessionMetaText.text = "新会话就绪  |  支持 ≥5 轮连续上下文记忆";
+                sessionMetaText.text = $"{connBadge}新会话就绪 (≥5轮记忆)";
             }
         }
     }
 
-    /// <summary>刷新左侧多轮滚动聊天正文并将滚动条平滑置于最新消息底部。</summary>
+    /// <summary>刷新左侧多轮滚动聊天正文并在下一帧布局完成后平滑置底，杜绝多轮长文本滚动滞后。</summary>
     private void RefreshChatView()
     {
         if (chatHistoryText == null) return;
@@ -445,6 +472,17 @@ public class NpcDialoguePanel : UIPanel
             return;
         }
         chatHistoryText.text = string.Join("\n\n", lines);
+        Canvas.ForceUpdateCanvases();
+        if (chatScrollRect != null)
+            chatScrollRect.verticalNormalizedPosition = 0f;
+        if (isActiveAndEnabled && chatScrollRect != null)
+            StartCoroutine(ScrollToBottomNextFrame());
+    }
+
+    /// <summary>等待一帧让 ContentSizeFitter 完成重新排版后精确滚动至聊天底部。</summary>
+    private System.Collections.IEnumerator ScrollToBottomNextFrame()
+    {
+        yield return null;
         Canvas.ForceUpdateCanvases();
         if (chatScrollRect != null)
             chatScrollRect.verticalNormalizedPosition = 0f;
@@ -460,8 +498,16 @@ public class NpcDialoguePanel : UIPanel
 
         QuestPayloadDTO displayQuest = null;
         bool isFromActive = false;
-        if (outcome != null && outcome.hasQuest && outcome.quest != null)
+        // 若该 NPC 已有可立即交付的任务，优先高亮展示待交付任务避免被旧候选遮挡
+        if (activeNpcQuest != null && activeNpcQuest.IsReadyToTurnIn && activeNpcQuest.payload != null)
+        {
+            displayQuest = activeNpcQuest.payload;
+            isFromActive = true;
+        }
+        else if (outcome != null && outcome.hasQuest && outcome.quest != null)
+        {
             displayQuest = outcome.quest;
+        }
         else if (activeNpcQuest != null && activeNpcQuest.payload != null)
         {
             displayQuest = activeNpcQuest.payload;
@@ -554,7 +600,7 @@ public class NpcDialoguePanel : UIPanel
                 if (activeNpcQuest == null)
                     turnInQuestButtonLabel.text = "暂无待交付任务";
                 else if (activeNpcQuest.IsReadyToTurnIn)
-                    turnInQuestButtonLabel.text = $"★ 交付领奖 ({activeNpcQuest.payload.title})";
+                    turnInQuestButtonLabel.text = "★ 交付任务领奖";
                 else
                     turnInQuestButtonLabel.text = $"进行中 ({activeNpcQuest.currentCount}/{activeNpcQuest.RequiredCount})";
             }
